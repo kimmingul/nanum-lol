@@ -19,7 +19,7 @@
 3. If the overlay is off, turn it on from the tray menu or the main card. By default the champion card is at top left and team status at top right. Drag a card's title bar to move it, or reset positions with ↶ on the main card.
 4. Turn on **Settings → Beginner mode** to see practice goals, term explanations, and plain-language item recommendation reasons. When a recorded match ends, a one-line review opens; you can reopen it from **My match review** in the tray.
 
-The development version displays Korean on Korean Windows and English on other Windows display languages.
+Starting with v0.1.4, the app displays Korean on Korean Windows and English on other Windows display languages.
 
 | Feature | App only | Separate Riot backend |
 |---|---|---|

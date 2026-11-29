@@ -26,6 +26,7 @@ VIAddVersionKey /LANG=1033 "ProductVersion" "${RELEASE_VERSION}"
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
+!insertmacro MUI_LANGUAGE "English"
 !insertmacro MUI_LANGUAGE "Korean"
 
 Function .onInit
