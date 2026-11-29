@@ -2,6 +2,8 @@
 
 [README](../README.md) · [아키텍처](architecture.md) · [백엔드](backend.md) · [릴리즈](release.md)
 
+개발자: Min-Gul Kim · [mgkim@nanumspace.com](mailto:mgkim@nanumspace.com) · Nanum Space Co., Ltd. · 개발일: 2026-11-30
+
 ## 실행 환경
 
 - Windows x64, Node.js 24 LTS, npm, Git. 오버레이는 Win32 API와 Windows PowerShell을 사용하므로 Linux/macOS에서 실행하지 않습니다.

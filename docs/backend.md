@@ -2,6 +2,8 @@
 
 [README](../README.md) · [아키텍처](architecture.md) · [릴리즈](release.md)
 
+[개발자·연락처·개발일](../README.md#개발자-정보)
+
 서버는 **Node.js 24 LTS + 내장 `node:sqlite` + systemd**로 운영합니다. Linux 서버 한 대에서 JSON API와 수집 작업이 실행됩니다. Oracle VM은 기존 개발 환경일 뿐이며, 공개 릴리즈에 서버 계정이나 접속 키가 제공되지는 않습니다.
 
 ## 배치와 시작

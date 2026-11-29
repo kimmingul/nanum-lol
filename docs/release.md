@@ -2,6 +2,8 @@
 
 [README](../README.md) · [개발 가이드](development.md) · [백엔드](backend.md)
 
+[개발자·연락처·개발일](../README.md#개발자-정보)
+
 ## 버전과 패키징
 
 1. `package.json`과 `package-lock.json`의 버전을 함께 갱신합니다. 패키지 버전은 `0.1.1`, 태그는 `v0.1.1`처럼 표기합니다.

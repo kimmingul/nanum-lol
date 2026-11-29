@@ -44,6 +44,13 @@ npm start
 - [Riot 백엔드 운영](docs/backend.md) — Linux 배포, SSH 터널, API, 표본 및 상태 확인
 - [Windows 릴리즈와 GitHub Pages](docs/release.md) — 패키징, 파일 무결성, 설치 프로그램 서명 및 배포
 
+## 개발자 정보
+
+- 개발자: Min-Gul Kim
+- 이메일: [mgkim@nanumspace.com](mailto:mgkim@nanumspace.com)
+- 회사: Nanum Space Co., Ltd.
+- 개발일: 2026-11-30
+
 ## Riot Games 고지
 
 Nanum LoL is not endorsed by Riot Games and does not reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.

@@ -4,7 +4,12 @@
   "version": "0.1.2",
   "private": true,
   "description": "A read-only League of Legends champion reference overlay for Windows.",
-  "author": "NanumSpace",
+  "author": {
+    "name": "Min-Gul Kim",
+    "email": "mgkim@nanumspace.com",
+    "organization": "Nanum Space Co., Ltd."
+  },
+  "developmentDate": "2026-11-30",
   "main": "src/main.cjs",
   "scripts": {
     "start": "electron .",

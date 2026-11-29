@@ -2,6 +2,8 @@
 
 [README](../README.md) · [개발 가이드](development.md) · [백엔드](backend.md)
 
+[개발자·연락처·개발일](../README.md#개발자-정보)
+
 ## 구성
 
 ```mermaid

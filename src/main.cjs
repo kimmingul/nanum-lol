@@ -1,6 +1,7 @@
 const { app, dialog, Menu, Tray, nativeImage } = require('electron');
 if (app.isPackaged) require('./native-integrity.cjs').verifyPackagedNative(process.resourcesPath);
 const { join } = require('node:path');
+const { author, developmentDate } = require('../package.json');
 const { createCardWindows } = require('./card-windows.cjs');
 const { foregroundGame } = require('./foreground.cjs');
 const { loadChampion, readMatchSample } = require('./champion.cjs');
@@ -60,7 +61,10 @@ async function start() {
         void dialog.showMessageBox({
           title: 'Nanum LoL',
           message: '리그 오브 레전드 · 테두리 없는 창 모드',
-          detail: 'Nanum LoL is not endorsed by Riot Games and does not reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.',
+          detail: [
+            `개발자: ${author.name}\n이메일: ${author.email}\n회사: ${author.organization}\n개발일: ${developmentDate}`,
+            'Nanum LoL is not endorsed by Riot Games and does not reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.',
+          ].join('\n\n'),
         });
       } },
       { label: '종료', role: 'quit' },
