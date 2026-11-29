@@ -7,6 +7,7 @@ import { flipFuses, FuseVersion, FuseV1Options } from '@electron/fuses';
 const { nativePath } = (await import('../src/native-integrity.cjs')).default;
 const [output] = await packager({
   dir: '.', name: 'NanumLoL', platform: 'win32', arch: 'x64', out: 'dist', overwrite: true,
+  icon: 'src/nanum-lol.ico',
   ignore: [/^\/(?:test|dist|docs|server|scripts|\.github)(?:\/|$)/, /(?:^|\/)\.env(?:\..*)?$/, /(?:^|\/)backend(?:\.json|-token)$/],
   asar: { unpack: '**/*.node' },
   beforeAsar: [async ({ buildPath }) => {

@@ -8,6 +8,8 @@
 2. Windows x64에서 `npm ci` → `npm test` → `npm run package:win`을 실행합니다. 생성 경로는 `dist/NanumLoL-win32-x64/`입니다.
 3. `app.asar`를 만들고 내장 무결성 검사·ASAR 전용 로딩을 켭니다. Koffi 네이티브 파일은 앱이 로드 전 SHA-256을 검사하며, 화면 인식 스크립트는 ASAR 내부에서 읽습니다. `.env` 계열, SSH 키, `backend.json`, `backend-token`, 서버 DB가 포함되지 않았는지 확인합니다.
 
+아이콘을 변경할 때는 `docs/assets/nanum-lol.svg`와 Windows용 다중 해상도 `src/nanum-lol.ico`를 함께 갱신하고, 트레이와 설치 프로그램에서 확인합니다.
+
 ## 회사 인증서로 코드 서명
 
 Windows SDK의 SignTool, NSIS `makensis.exe`, 회사 코드 서명 인증서가 필요합니다. PIN은 Windows 하드웨어 토큰 창에만 입력합니다.

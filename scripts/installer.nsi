@@ -19,6 +19,8 @@ VIAddVersionKey /LANG=1033 "FileVersion" "${RELEASE_VERSION}"
 VIAddVersionKey /LANG=1033 "ProductVersion" "${RELEASE_VERSION}"
 
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\NanumLoL"
+!define MUI_ICON "..\src\nanum-lol.ico"
+!define MUI_UNICON "..\src\nanum-lol.ico"
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH

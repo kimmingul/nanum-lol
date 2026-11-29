@@ -1,4 +1,4 @@
-# Nanum LoL
+# <img src="docs/assets/nanum-lol.svg" width="32" height="32" alt=""> Nanum LoL
 
 **경기 중엔 한눈에, 경기 후엔 한 줄로.** Nanum LoL은 나눔스페이스의 리그 오브 레전드 경기 도우미입니다. Windows에서 챔피언과 팀 현황을 게임 화면 위에 보여주고, 경기 후에는 연습 목표를 돌아볼 수 있게 돕습니다. 게임 설정이나 아이템을 자동으로 변경하지 않습니다.
 

@@ -1,4 +1,4 @@
-const { app, dialog, Menu, Tray } = require('electron');
+const { app, dialog, Menu, Tray, nativeImage } = require('electron');
 if (app.isPackaged) require('./native-integrity.cjs').verifyPackagedNative(process.resourcesPath);
 const { join } = require('node:path');
 const { createCardWindows } = require('./card-windows.cjs');
@@ -14,7 +14,7 @@ async function start() {
   // Keep this installation's saved settings, local history, and backend configuration.
   app.setPath('userData', join(app.getPath('appData'), 'Champion Card'));
   configureBackend(join(app.getPath('userData'), 'backend.json'));
-  const icon = await app.getFileIcon(process.execPath);
+  const icon = nativeImage.createFromPath(join(__dirname, 'nanum-lol.ico'));
   const history = openMatchHistory(join(app.getPath('userData'), 'match-history.json'));
   const companion = createCompanionWindow(history);
   const windows = createCardWindows(toggleOverlay, (id, champion) => {
