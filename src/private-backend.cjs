@@ -3,12 +3,13 @@ const { spawn } = require('node:child_process');
 const { readFileSync } = require('node:fs');
 const { homedir } = require('node:os');
 const { dirname, join } = require('node:path');
+const { t, locale } = require('./locale.cjs');
 
 const port = 18787;
 const local = axios.create({ baseURL: `http://127.0.0.1:${port}`, proxy: false, timeout: 35_000, maxRedirects: 0 });
 const teamRoles = ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY'];
 const shortRoles = { top: 'TOP', jungle: 'JUNGLE', mid: 'MIDDLE', adc: 'BOTTOM', support: 'UTILITY' };
-const roleNames = { TOP: '탑', JUNGLE: '정글', MIDDLE: '미드', BOTTOM: '원딜', UTILITY: '서포터' };
+const roleNames = { TOP: ['탑', 'Top'], JUNGLE: ['정글', 'Jungle'], MIDDLE: ['미드', 'Mid'], BOTTOM: ['원딜', 'Bot'], UTILITY: ['서포터', 'Support'] };
 const metaCache = new Map();
 let host, token, child, ready, retryAt = 0;
 
@@ -90,9 +91,9 @@ async function readMeta(role, champion, patch, signal) {
 
 async function readPlayerProfile(id, champion) {
   try {
-    return await request('/v1/profile', { id, champion: champion?.key > 0 ? champion.key : undefined, name: champion?.name });
+    return await request('/v1/profile', { id, champion: champion?.key > 0 ? champion.key : undefined, name: champion?.name, lang: locale() });
   } catch {
-    return 'Oracle 전적 서버에 연결하지 못했습니다';
+    return t('Oracle 전적 서버에 연결하지 못했습니다', 'Could not connect to the Oracle profile server');
   }
 }
 
@@ -101,8 +102,11 @@ function closeBackend() {
 }
 
 function metaSource(scope) {
-  return `Riot 경기 표본 · KR 솔로 랭크${scope?.patch ? ` · 패치 ${scope.patch}` : ''}${scope?.role ? ` · ${roleNames[scope.role]}` : ''}`;
+  const source = t('Riot 경기 표본 · KR 솔로 랭크', 'Riot match sample · KR Ranked Solo');
+  const patch = scope?.patch ? t(` · 패치 ${scope.patch}`, ` · Patch ${scope.patch}`) : '';
+  const role = Object.hasOwn(roleNames, scope?.role) ? roleNames[scope.role] : undefined;
+  return `${source}${patch}${role ? ` · ${t(...role)}` : ''}`;
 }
 
-const percent = rate => Number.isFinite(rate) ? `${(100 * rate).toFixed(1)}%` : '표본 부족';
+const percent = rate => Number.isFinite(rate) ? `${(100 * rate).toFixed(1)}%` : t('표본 부족', 'Insufficient sample');
 module.exports = { configureBackend, closeBackend, readMeta, readPlayerProfile, teamRoles, shortRoles, metaSource, percent };

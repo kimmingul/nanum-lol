@@ -44,7 +44,7 @@ sudo journalctl -u champion-card-api.service -n 30 --no-pager
 | 경로 | 반환 |
 |---|---|
 | `GET /health` | 프로세스 상태와 최근 경기 수집 상태. HTTP 연결 성공과 수집 성공은 별개입니다. |
-| `GET /v1/profile?id=…&champion=…&name=…` | KR Riot ID의 계정·솔로 랭크 요약과 선택한 챔피언의 날짜별 결과. 챔피언 값은 Data Dragon 숫자 키입니다. |
+| `GET /v1/profile?id=…&champion=…&name=…&lang=en` | KR Riot ID의 계정·솔로 랭크 요약과 선택한 챔피언의 날짜별 결과. 챔피언 값은 Data Dragon 숫자 키입니다. `lang=en`은 영어, 생략 또는 `lang=ko`는 한국어입니다. |
 | `GET /v1/meta?role=MIDDLE&champion=103&patch=16.23` | 해당 패치·포지션·챔피언 표본, 승률, 최종 아이템·룬·주문 조합, 같은 포지션 상성 |
 | `GET /v1/meta?role=MIDDLE&patch=16.23` | 포지션 챔피언 목록과 표본 수. 지원 역할: `TOP`, `JUNGLE`, `MIDDLE`, `BOTTOM`, `UTILITY`. |
 

@@ -6,6 +6,7 @@ const { readMeta, teamRoles } = require('./private-backend.cjs');
 const { gameIcon, buildStatsCards, itemEffect, runeEffect } = require('./visuals.cjs');
 const { maxRecentEvents, eventNames, defaultEventTypes } = require('./card-layout.cjs');
 const { recommendItems } = require('./next-items.cjs');
+const { t, locale, riotLocale } = require('./locale.cjs');
 
 const game = axios.create({
   baseURL: 'https://127.0.0.1:2999/liveclientdata/',
@@ -17,9 +18,13 @@ const game = axios.create({
 const cdn = 'https://ddragon.leagueoflegends.com';
 const upgradedSpellArt = {
   S12_SummonerTeleportUpgrade: ['SummonerTeleport', 'unleashed_teleport_new',
-    '짧은 정신 집중 후 아군 대상에게 이동합니다. 기본 순간이동보다 이동 속도가 크게 증가합니다.'],
+    () => t('짧은 정신 집중 후 아군 대상에게 이동합니다. 기본 순간이동보다 이동 속도가 크게 증가합니다.',
+      'After a brief channel, teleport to an allied target. Grants much more movement speed than base Teleport.'),
+    () => t('강력 순간이동', 'Unleashed Teleport')],
   S5_SummonerSmitePlayerGanker: ['SummonerSmite', 'avatarsmite_firstupgrade',
-    '몬스터 또는 미니언에게 고정 피해를 입힙니다. 적 챔피언에게도 사용할 수 있으며, 피해를 주고 둔화시킵니다.'],
+    () => t('몬스터 또는 미니언에게 고정 피해를 입힙니다. 적 챔피언에게도 사용할 수 있으며, 피해를 주고 둔화시킵니다.',
+      'Deals true damage to a monster or minion. Can also be used on enemy champions, damaging and slowing them.'),
+    () => t('강력 강타', 'Unleashed Smite')],
   SummonerSmiteAvatarOffensive: ['SummonerSmite', '1101_smite'],
   SummonerSmiteAvatarUtility: ['SummonerSmite', '1102_smite'],
   SummonerSmiteAvatarDefensive: ['SummonerSmite', '1103_smite'],
@@ -27,6 +32,15 @@ const upgradedSpellArt = {
 const dragon = axios.create({ baseURL: cdn, timeout: 5000, maxRedirects: 0 });
 let catalog;
 const cards = new Map();
+// Fetch localized Data Dragon JSON; fall back to en_US when the locale is unavailable.
+async function dragonData(version, path, signal, lang = riotLocale()) {
+  try {
+    return (await dragon.get(`/cdn/${version}/data/${lang}/${path}`, { signal })).data;
+  } catch (error) {
+    if (signal?.aborted || lang === 'en_US') throw error;
+    return dragonData(version, path, signal, 'en_US');
+  }
+}
 
 function riotId(player) {
   return player?.riotId || (player?.riotIdGameName && player?.riotIdTagLine &&
@@ -57,20 +71,22 @@ function plainText(text) {
   return text.replace(/<br\s*\/?\s*>/gi, '\n').replace(/<[^>]+>/g, '').trim();
 }
 
-const shardNames = {
-  5001: '성장 체력', 5002: '방어력', 5003: '마법 저항력', 5005: '공격 속도',
-  5007: '스킬 가속', 5008: '적응형 능력치', 5010: '이동 속도', 5011: '체력', 5013: '강인함 및 둔화 저항',
-};
+const shardNames = () => ({
+  5001: t('성장 체력', 'Scaling Health'), 5002: t('방어력', 'Armor'), 5003: t('마법 저항력', 'Magic Resist'), 5005: t('공격 속도', 'Attack Speed'),
+  5007: t('스킬 가속', 'Ability Haste'), 5008: t('적응형 능력치', 'Adaptive Force'), 5010: t('이동 속도', 'Move Speed'), 5011: t('체력', 'Health'), 5013: t('강인함 및 둔화 저항', 'Tenacity and Slow Resist'),
+});
 
 function selectedRunes(fullRunes, catalog, version) {
+  const sections = { keystone: t('핵심 룬', 'Keystone'), primary: t('주 룬', 'Primary runes'), secondary: t('보조 룬', 'Secondary runes'),
+    shards: t('능력치 파편', 'Stat shards'), other: t('기타 룬', 'Other runes') };
   const general = fullRunes?.generalRunes ?? [];
   const primaryTree = fullRunes?.primaryRuneTree?.id ??
     catalog.get(general.find(rune => catalog.get(rune.id)?.keystone)?.id)?.tree;
   const groups = new Map();
   for (const rune of general) {
     const detail = catalog.get(rune.id);
-    const group = detail?.keystone ? '핵심 룬' : !detail ? '기타 룬' :
-      primaryTree == null || detail.tree === primaryTree ? '주 룬' : '보조 룬';
+    const group = detail?.keystone ? sections.keystone : !detail ? sections.other :
+      primaryTree == null || detail.tree === primaryTree ? sections.primary : sections.secondary;
     const row = {
       name: detail?.name ?? rune.displayName ?? `#${rune.id}`,
       description: plainText(detail?.shortDesc ?? ''),
@@ -81,10 +97,10 @@ function selectedRunes(fullRunes, catalog, version) {
     else groups.set(group, [row]);
   }
   const shards = (fullRunes?.statRunes ?? []).map(({ id }) => ({
-    name: shardNames[id] ?? `#${id}`,
+    name: shardNames()[id] ?? `#${id}`,
   }));
-  if (shards.length) groups.set('능력치 파편', shards);
-  return ['핵심 룬', '주 룬', '보조 룬', '능력치 파편', '기타 룬'].flatMap(section =>
+  if (shards.length) groups.set(sections.shards, shards);
+  return [sections.keystone, sections.primary, sections.secondary, sections.shards, sections.other].flatMap(section =>
     (groups.get(section) ?? []).map((row, index) => index === 0 ? { ...row, section } : row));
 }
 async function loadChampion(signal, includeStats = false) {
@@ -96,7 +112,7 @@ async function loadChampion(signal, includeStats = false) {
   const sampledAt = Date.now();
   const player = ownChampion(active, roster);
   if (!player) return null;
-  const roleNames = ['탑', '정글', '미드', '원딜', '서폿'];
+  const roleNames = [t('탑', 'Top'), t('정글', 'Jungle'), t('미드', 'Mid'), t('원딜', 'ADC'), t('서폿', 'Support')];
   const roles = { TOP: 0, JUNGLE: 1, MIDDLE: 2, MID: 2, BOTTOM: 3, ADC: 3, UTILITY: 4, SUPPORT: 4 };
   const positionOf = member => roles[member.position?.toUpperCase()];
   let inferredSelf;
@@ -109,19 +125,19 @@ async function loadChampion(signal, includeStats = false) {
   }
 
 
-  if (!catalog || Date.now() >= catalog.until) {
+  const lang = riotLocale();
+  if (!catalog || catalog.lang !== lang || Date.now() >= catalog.until) {
     const { data: realm } = await dragon.get('/realms/kr.json', { signal });
     const version = realm?.n?.champion;
     if (typeof version !== 'string' || !/^\d+\.\d+\.\d+$/.test(version)) {
       throw new Error('Unexpected Data Dragon champion version');
     }
     const [index, items, runes, spells] = await Promise.all(
-      ['champion', 'item', 'runesReforged', 'summoner'].map(name =>
-        dragon.get(`/cdn/${version}/data/ko_KR/${name}.json`, { signal }).then(response => response.data)),
+      ['champion', 'item', 'runesReforged', 'summoner'].map(name => dragonData(version, `${name}.json`, signal, lang)),
     );
-    if (version !== catalog?.version) cards.clear();
+    if (version !== catalog?.version || lang !== catalog?.lang) cards.clear();
     catalog = {
-      version, data: index.data, items: items.data, spells: spells.data,
+      version, lang, data: index.data, items: items.data, spells: spells.data,
       runes: new Map(runes.flatMap(path => path.slots.flatMap((slot, index) =>
         slot.runes.map(rune => [rune.id, { ...rune, tree: path.id, keystone: index === 0 }])))),
       until: Date.now() + 60 * 60 * 1000,
@@ -130,10 +146,11 @@ async function loadChampion(signal, includeStats = false) {
   const { version, data } = catalog;
   const entry = championEntry(player, data);
   if (!entry || !/^\w+$/.test(entry.id)) return null;
-  if (!cards.has(entry.id)) {
-    const { data: details } = await dragon.get(`/cdn/${version}/data/ko_KR/champion/${entry.id}.json`, { signal });
+  const cardKey = `${catalog.lang}:${entry.id}`;
+  if (!cards.has(cardKey)) {
+    const details = await dragonData(version, `champion/${entry.id}.json`, signal, catalog.lang);
     const champion = details.data[entry.id];
-    cards.set(entry.id, {
+    cards.set(cardKey, {
       name: champion.name,
       title: champion.title,
       version,
@@ -177,9 +194,9 @@ async function loadChampion(signal, includeStats = false) {
         src: `https://raw.communitydragon.org/latest/game/data/spells/icons2d/${upgraded[1]}.png`,
         fallback: `${cdn}/cdn/${version}/img/spell/${detail?.image.full ?? `${upgraded[0]}.png`}`,
       } : detail && gameIcon(version, 'spell', detail.image.full);
-      const description = upgraded?.[2] ?? plainText(detail?.description ?? '');
+      const description = upgraded?.[2]?.() ?? plainText(detail?.description ?? '');
       return [{
-        key: `#${index + 1}`, name: (upgraded ? spell.displayName ?? detail?.name : detail?.name ?? spell.displayName) ?? id ?? '주문 미확인',
+        key: `#${index + 1}`, name: upgraded?.[3]?.() ?? detail?.name ?? spell.displayName ?? id ?? t('주문 미확인', 'Unknown spell'),
         description, effect: description,
         icon,
       }];
@@ -198,10 +215,10 @@ async function loadChampion(signal, includeStats = false) {
   }
   function itemBonuses(member) {
     const fields = [
-      ['FlatPhysicalDamageMod', '공격', ''], ['FlatMagicDamageMod', '주문', ''],
-      ['FlatArmorMod', '방어', ''], ['FlatSpellBlockMod', '마저', ''],
-      ['FlatMovementSpeedMod', '이속', ''], ['PercentMovementSpeedMod', '이속', '%'],
-      ['PercentAttackSpeedMod', '공속', '%'],
+      ['FlatPhysicalDamageMod', t('공격', 'AD'), ''], ['FlatMagicDamageMod', t('주문', 'AP'), ''],
+      ['FlatArmorMod', t('방어', 'Armor'), ''], ['FlatSpellBlockMod', t('마저', 'MR'), ''],
+      ['FlatMovementSpeedMod', t('이속', 'MS'), ''], ['PercentMovementSpeedMod', t('이속', 'MS'), '%'],
+      ['PercentAttackSpeedMod', t('공속', 'AS'), '%'],
     ];
     const totals = new Map(fields.map(([, name]) => [name, []]));
     const details = [];
@@ -217,11 +234,11 @@ async function loadChampion(signal, includeStats = false) {
     return { summary: Array.from(totals, ([name, values]) => [name, values.join(' / ') || '0']), details };
   }
   const team = { allies: [], opponents: [] };
-  const number = value => Number.isFinite(value) && value >= 0 ? Math.floor(value).toLocaleString('ko-KR') : '—';
+  const number = value => Number.isFinite(value) && value >= 0 ? Math.floor(value).toLocaleString(locale() === 'ko' ? 'ko-KR' : 'en-US') : '—';
   const statLabels = [
-    ['attackDamage', '공격'], ['abilityPower', '주문'],
-    ['armor', '방어'], ['magicResist', '마저'],
-    ['moveSpeed', '이속'], ['attackSpeed', '공속', 2],
+    ['attackDamage', t('공격', 'AD')], ['abilityPower', t('주문', 'AP')],
+    ['armor', t('방어', 'Armor')], ['magicResist', t('마저', 'MR')],
+    ['moveSpeed', t('이속', 'MS')], ['attackSpeed', t('공속', 'AS'), 2],
   ];
   const ownBonuses = new Map(itemBonuses(player).summary);
   const combatStats = statLabels.flatMap(([key, label, digits = 0]) => {
@@ -229,16 +246,16 @@ async function loadChampion(signal, includeStats = false) {
     return Number.isFinite(value) ? [[label, Number(value.toFixed(digits)), ownBonuses.get(label) ?? '0']] : [];
   });
   const extraStats = [
-    ['attackRange', '사거리', ''], ['abilityHaste', '스킬 가속', ''],
-    ['critChance', '치명타 확률', '%'], ['lifeSteal', '생명력 흡수', '%'],
+    ['attackRange', t('사거리', 'Range'), ''], ['abilityHaste', t('스킬 가속', 'Ability haste'), ''],
+    ['critChance', t('치명타 확률', 'Crit chance'), '%'], ['lifeSteal', t('생명력 흡수', 'Life steal'), '%'],
   ].flatMap(([key, label, unit]) => {
     const value = active.championStats?.[key];
     return Number.isFinite(value) ? [`${label} ${Number((value * (unit ? 100 : 1)).toFixed(2))}${unit}`] : [];
   });
   const { resourceType, resourceValue, resourceMax } = active.championStats ?? {};
-  const resourceNames = { MANA: '마나', ENERGY: '기력', HEAT: '열', RAGE: '분노', FURY: '분노', GRIT: '투지', FEROCITY: '포악함' };
+  const resourceNames = { MANA: t('마나', 'Mana'), ENERGY: t('기력', 'Energy'), HEAT: t('열', 'Heat'), RAGE: t('분노', 'Rage'), FURY: t('분노', 'Fury'), GRIT: t('투지', 'Grit'), FEROCITY: t('포악함', 'Ferocity') };
   const resource = Number.isFinite(resourceValue) && resourceValue >= 0 && Number.isFinite(resourceMax) && resourceMax > 0
-    ? { name: resourceNames[resourceType] ?? '자원', value: resourceValue, max: resourceMax } : undefined;
+    ? { name: resourceNames[resourceType] ?? t('자원', 'Resource'), value: resourceValue, max: resourceMax } : undefined;
   for (const member of roster) {
     if (!member.team || !player.team) continue;
     const champion = championEntry(member, data);
@@ -246,15 +263,15 @@ async function loadChampion(signal, includeStats = false) {
     const respawnAt = dead && Number.isFinite(member.respawnTimer) && member.respawnTimer >= 0
       ? sampledAt + member.respawnTimer * 1000 : undefined;
     const self = member === player;
-    const notes = [dead ? '사망' : member.isDead === false ? '생존' : '상태 미확인'];
+    const notes = [dead ? t('사망', 'Dead') : member.isDead === false ? t('생존', 'Alive') : t('상태 미확인', 'Status unknown')];
     if (self) {
-      notes.push(`골드 ${number(active.currentGold)}`);
+      notes.push(t(`골드 ${number(active.currentGold)}`, `Gold ${number(active.currentGold)}`));
     }
     const order = positionOf(member) ?? (self ? inferredSelf : undefined) ?? roleNames.length;
     const role = roleNames[order];
     team[member.team === player.team ? 'allies' : 'opponents'].push({
-      name: champion?.name ?? member.championName ?? '챔피언 미확인',
-      observedName: champion?.name ?? member.championName,
+      name: champion?.name ?? member.championName ?? t('챔피언 미확인', 'Unknown champion'),
+      observedName: member.championName ?? champion?.name,
       bot: member.isBot === true,
       playerId: member.isBot === true ? undefined : riotId(member),
       championId: champion?.id,
@@ -280,7 +297,7 @@ async function loadChampion(signal, includeStats = false) {
   for (const rows of Object.values(team)) rows.sort((a, b) => a.order - b.order);
   return {
     maxHealth: Math.round(active.championStats?.maxHealth),
-    ...cards.get(entry.id),
+    ...cards.get(cardKey),
     position: positionOf(player) ?? inferredSelf,
     ...statsCards,
     team,
@@ -297,12 +314,13 @@ async function readMatchSample(signal, eventTypes = defaultEventTypes) {
   const championNames = new Map();
   for (const member of data.allPlayers ?? []) {
     if (!member.team) continue;
+    const localizedName = catalog && championEntry(member, catalog.data)?.name || member.championName;
     for (const name of [riotId(member), member.summonerName, member.riotIdGameName]) {
       if (typeof name !== 'string' || !name) continue;
       if (!actors.has(name)) actors.set(name, member.team);
       else if (actors.get(name) !== member.team) actors.set(name, null);
-      if (!championNames.has(name)) championNames.set(name, member.championName);
-      else if (championNames.get(name) !== member.championName) championNames.set(name, null);
+      if (!championNames.has(name)) championNames.set(name, localizedName);
+      else if (championNames.get(name) !== localizedName) championNames.set(name, null);
     }
   }
   const teamSummary = { ally: { kills: 0, deaths: 0, objectives: [] }, enemy: { kills: 0, deaths: 0, objectives: [] } };
@@ -338,7 +356,7 @@ async function readMatchSample(signal, eventTypes = defaultEventTypes) {
     ended: Boolean(end), result: end?.Result,
     account: riotId(player) ?? player?.summonerName,
     champion: player?.rawChampionName ?? player?.championName,
-    name: player?.championName,
+    name: player && (catalog && championEntry(player, catalog.data)?.name || player.championName),
     mode: data.gameData?.gameMode,
     seconds: data.gameData?.gameTime,
     events,

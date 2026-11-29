@@ -42,14 +42,14 @@ function profileTooltip(target) {
     setTimeout(async () => {
       if (hoveredProfile !== request) return;
       try {
-        request.summary = (await window.championCard.readProfile(id)) || '전적을 조회할 수 없습니다';
+        request.summary = (await window.championCard.readProfile(id)) || t('전적을 조회할 수 없습니다', 'Unable to load match history');
       } catch {
-        request.summary = '전적을 조회할 수 없습니다';
+        request.summary = t('전적을 조회할 수 없습니다', 'Unable to load match history');
       }
       if (hoveredProfile === request) updateTooltip();
     }, 400);
   }
-  return hoveredProfile.summary ?? '전적 조회 중…';
+  return hoveredProfile.summary ?? t('전적 조회 중…', 'Loading match history…');
 }
 window.championCard.onCardCursor(cursor => {
   cardCursor = cursor;
@@ -114,16 +114,16 @@ function updateTooltip() {
     for (const [date, records] of days ?? []) {
       const line = text('div', date, 'profile-history-day');
       for (const { win, kills, deaths, assists } of records) {
-        const badge = text('span', win ? '승' : '패', win ? 'profile-win' : 'profile-loss');
+        const badge = text('span', win ? t('승', 'W') : t('패', 'L'), win ? 'profile-win' : 'profile-loss');
         badge.dataset.matchKd = Number.isInteger(kills) && Number.isInteger(deaths)
-          ? `${kills}킬 / ${deaths}데스 / ${Number.isInteger(assists) ? assists : '—'}어시스트`
-          : '킬·데스·어시스트 정보 없음';
+          ? t(`${kills}킬 / ${deaths}데스 / ${Number.isInteger(assists) ? assists : '—'}어시스트`, `${kills} kills / ${deaths} deaths / ${Number.isInteger(assists) ? assists : '—'} assists`)
+          : t('킬·데스·어시스트 정보 없음', 'No kill/death/assist data');
         line.append(badge);
       }
       tooltip.append(line);
     }
     if (days?.length) {
-      matchDetail = text('div', '킬·데스·어시스트', 'profile-match-detail');
+      matchDetail = text('div', t('킬·데스·어시스트', 'Kills / Deaths / Assists'), 'profile-match-detail');
       matchDetail.style.visibility = 'hidden';
       tooltip.append(matchDetail);
     }
@@ -190,13 +190,13 @@ if (main) {
         button.type = 'button';
         button.className = 'icon-button';
         button.append(createVisibilityIcon(id));
-        button.setAttribute('aria-label', `${title} 표시`);
+        button.setAttribute('aria-label', t(`${title} 표시`, `Show ${title}`));
         button.addEventListener('click', () => window.championCard.toggleVisibility(id));
         visibilityButtons.set(id, button);
         visibility.append(button);
       }
       button.setAttribute('aria-pressed', String(!hidden));
-      button.title = `${title} · ${hidden ? '숨김' : '표시 중'}`;
+      button.title = `${title} · ${hidden ? t('숨김', 'Hidden') : t('표시 중', 'Shown')}`;
     }
   });
 }
@@ -215,8 +215,8 @@ const eventTypeControls = [...document.querySelectorAll('.event-types input')];
 let eventTypes = [];
 let warningPercent, criticalPercent;
 const palette = [
-  ['#0e141d', '기본 남색'], ['#101010', '검정'], ['#293345', '청회색'],
-  ['#2e2144', '보라'], ['#19392f', '초록'], ['#492424', '적갈색'],
+  ['#0e141d', t('기본 남색', 'Default navy')], ['#101010', t('검정', 'Black')], ['#293345', t('청회색', 'Blue-gray')],
+  ['#2e2144', t('보라', 'Purple')], ['#19392f', t('초록', 'Green')], ['#492424', t('적갈색', 'Maroon')],
 ];
 const swatches = new Map();
 if (main) {
@@ -230,7 +230,7 @@ if (main) {
     window.championCard.setAppearance('textSize', textSize.valueAsNumber);
   });
   for (const [slider, key, unit] of [[warningSlider, 'healthWarning', '%'], [criticalSlider, 'healthCritical', '%'],
-    [eventColumnSlider, 'eventColumns', '단'], [eventRowSlider, 'eventRows', '줄']]) {
+    [eventColumnSlider, 'eventColumns', t('단', ' col')], [eventRowSlider, 'eventRows', t('줄', ' rows')]]) {
     slider.addEventListener('input', () => {
       byId(`${slider.id}-value`).value = `${slider.value}${unit}`;
       window.championCard.setAppearance(key, slider.valueAsNumber);
@@ -279,7 +279,7 @@ window.championCard.onAppearance(({ opacity: alpha, background, textSize: textPe
   byId('beginner-mode').checked = beginnerMode;
   if (!widthSlider.matches(':active')) widthSlider.value = teamWidth;
   byId('team-width-value').value = `${widthSlider.value}px`;
-  for (const [slider, value, unit] of [[eventColumnSlider, columns, '단'], [eventRowSlider, rows, '줄']]) {
+  for (const [slider, value, unit] of [[eventColumnSlider, columns, t('단', ' col')], [eventRowSlider, rows, t('줄', ' rows')]]) {
     if (!slider.matches(':active')) slider.value = value;
     byId(`${slider.id}-value`).value = `${slider.value}${unit}`;
   }
@@ -357,10 +357,10 @@ window.championCard.onCard(({ data, enabled, folded, section, opggSection }) => 
     return;
   }
   queueMicrotask(reportSize);
-  toggle.title = enabled ? '오버레이 끄기' : '오버레이 켜기';
+  toggle.title = enabled ? t('오버레이 끄기', 'Turn overlay off') : t('오버레이 켜기', 'Turn overlay on');
   toggle.setAttribute('aria-label', toggle.title);
   toggle.setAttribute('aria-pressed', String(enabled));
-  fold.title = folded ? '펼치기' : '접기';
+  fold.title = folded ? t('펼치기', 'Expand') : t('접기', 'Collapse');
   fold.setAttribute('aria-label', fold.title);
   fold.setAttribute('aria-expanded', String(!folded));
   const settings = main && section === 'settings';
@@ -390,7 +390,7 @@ window.championCard.onCard(({ data, enabled, folded, section, opggSection }) => 
     else if (!settings) {
       const entries = data[section === 'champion' ? 'skills' : section] ?? [];
       renderDetails(section === 'champion' && beginnerMode ? [
-        { section: '이번 판 연습 목표', name: `${data.name} · ${data.practiceGoal}` },
+        { section: t('이번 판 연습 목표', 'Practice goal this game'), name: `${data.name} · ${data.practiceGoal}` },
         ...entries,
       ] : entries);
     }
@@ -414,7 +414,7 @@ function renderOpgg(data, section) {
       matchupData = data.matchups;
       const opponents = matchupData.opponents ?? [];
       if (!opponents.some(opponent => opponent.id === selectedOpponent)) selectedOpponent = '';
-      opponentTabs.replaceChildren(...[{ id: '', name: '전체' }, ...opponents].map(({ id, name, icon }) => {
+      opponentTabs.replaceChildren(...[{ id: '', name: t('전체', 'All') }, ...opponents].map(({ id, name, icon }) => {
         const button = text('button', icon ? '' : name);
         button.type = 'button';
         button.title = name;
@@ -427,18 +427,18 @@ function renderOpgg(data, section) {
       renderMatchupRows();
       return;
     }
-    renderDetails(data[section] ?? { source: 'Riot 경기 표본', empty: '메타 통계를 불러오는 중…' });
+    renderDetails(data[section] ?? { source: t('Riot 경기 표본', 'Riot match sample'), empty: t('메타 통계를 불러오는 중…', 'Loading meta stats…') });
 }
 
 function renderNextBuild(data) {
   for (const button of buildDirections.children) button.setAttribute('aria-pressed', String(button.dataset.direction === buildDirection));
   const { rowsByDirection, focus } = data.nextItems;
-  const section = buildDirection === 'auto' ? `다음 아이템 · 자동: ${focus}` : '다음 아이템';
+  const section = buildDirection === 'auto' ? t(`다음 아이템 · 자동: ${focus}`, `Next item · Auto: ${focus}`) : t('다음 아이템', 'Next item');
   const next = rowsByDirection[buildDirection] ?? [];
-  const rows = next.length ? [{ ...next[0], section }, ...next.slice(1)] : [{ section, name: '이 방향의 구매 후보가 없습니다.' }];
+  const rows = next.length ? [{ ...next[0], section }, ...next.slice(1)] : [{ section, name: t('이 방향의 구매 후보가 없습니다.', 'No purchase candidates for this direction.') }];
   const original = data.builds?.rows ?? [];
-  if (original.length) rows.push({ ...original[0], section: 'Riot 경기 표본 · 빌드 조합' }, ...original.slice(1));
-  else if (data.builds?.empty) rows.push({ section: 'Riot 경기 표본', name: data.builds.empty });
+  if (original.length) rows.push({ ...original[0], section: t('Riot 경기 표본 · 빌드 조합', 'Riot match sample · Build combinations') }, ...original.slice(1));
+  else if (data.builds?.empty) rows.push({ section: t('Riot 경기 표본', 'Riot match sample'), name: data.builds.empty });
   renderDetails({ ...data.builds, rows });
 }
 
@@ -451,27 +451,27 @@ function renderMatchupRows() {
   renderDetails({
     ...matchupData,
     rows: visible.map(row => opponentIds.has(row.id) ? { ...row, currentOpponent: true } : row),
-    empty: selectedOpponent ? '이 상대의 같은 포지션 표본이 없습니다.' : matchupData.empty,
+    empty: selectedOpponent ? t('이 상대의 같은 포지션 표본이 없습니다.', 'No same-position samples against this opponent.') : matchupData.empty,
   });
 }
 
 const objectives = [
-  ['DragonKill', '용', 'M2 3l4 2 2-3 2 3 4-2-2 6-4 4-4-4z'],
-  ['HeraldKill', '전령', 'M1 8q7-10 14 0Q8 18 1 8z M8 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z'],
-  ['BaronKill', '바론', 'M2 4l3 3 3-5 3 5 3-3-2 9H4z'],
-  ['TurretKilled', '포탑', 'M3 2h2v2h2V2h2v2h2V2h2v5l-2 2v5H5V9L3 7z'],
+  ['DragonKill', t('용', 'Dragon'), 'M2 3l4 2 2-3 2 3 4-2-2 6-4 4-4-4z'],
+  ['HeraldKill', t('전령', 'Herald'), 'M1 8q7-10 14 0Q8 18 1 8z M8 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z'],
+  ['BaronKill', t('바론', 'Baron'), 'M2 4l3 3 3-5 3 5 3-3-2 9H4z'],
+  ['TurretKilled', t('포탑', 'Turret'), 'M3 2h2v2h2V2h2v2h2V2h2v5l-2 2v5H5V9L3 7z'],
 ];
-const dragons = { Air: '바람', Earth: '대지', Fire: '화염', Water: '바다', Hextech: '마법공학', Chemtech: '화학공학', Elder: '장로' };
+const dragons = { Air: t('바람', 'Cloud'), Earth: t('대지', 'Mountain'), Fire: t('화염', 'Infernal'), Water: t('바다', 'Ocean'), Hextech: t('마법공학', 'Hextech'), Chemtech: t('화학공학', 'Chemtech'), Elder: t('장로', 'Elder') };
 
 const objectiveGlossary = {
-  DragonKill: '용: 처치하면 팀에 강화 효과를 줍니다.',
-  HeraldKill: '전령: 소환해 상대 포탑을 공격하는 데 활용할 수 있습니다.',
-  BaronKill: '바론: 처치하면 미니언을 강화해 라인을 밀 수 있습니다.',
-  TurretKilled: '포탑: 파괴하면 상대 기지로 가는 길이 열립니다.',
+  DragonKill: t('용: 처치하면 팀에 강화 효과를 줍니다.', 'Dragon: slaying it grants your team a buff.'),
+  HeraldKill: t('전령: 소환해 상대 포탑을 공격하는 데 활용할 수 있습니다.', 'Herald: can be summoned to attack enemy turrets.'),
+  BaronKill: t('바론: 처치하면 미니언을 강화해 라인을 밀 수 있습니다.', 'Baron: slaying it empowers minions so you can push lanes.'),
+  TurretKilled: t('포탑: 파괴하면 상대 기지로 가는 길이 열립니다.', 'Turret: destroying it opens the path to the enemy base.'),
 };
 
 function teamHeader(side, totals) {
-  const header = text('div', side === 'ally' ? '아군' : '적군', `section ${side}-team team-summary`);
+  const header = text('div', side === 'ally' ? t('아군', 'Ally') : t('적군', 'Enemy'), `section ${side}-team team-summary`);
   if (!totals) return header;
   header.append(text('strong', `${totals.kills}K/${totals.deaths}D`));
   const descriptions = [];
@@ -489,10 +489,10 @@ function teamHeader(side, totals) {
     badge.append(icon, String(events.length));
     const details = events.map(({ seconds, dragon }) => {
       const time = `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
-      return dragon ? `${time} · ${dragons[dragon] ?? dragon} 용` : time;
+      return dragon ? t(`${time} · ${dragons[dragon] ?? dragon} 용`, `${time} · ${dragons[dragon] ?? dragon} Dragon`) : time;
     });
     const regular = type === 'DragonKill' ? events.filter(event => event.dragon !== 'Elder').length : 0;
-    const count = type === 'DragonKill' ? `일반 용 ${regular} · 장로 용 ${events.length - regular}` : `${label} ${events.length}`;
+    const count = type === 'DragonKill' ? t(`일반 용 ${regular} · 장로 용 ${events.length - regular}`, `Regular dragons ${regular} · Elder dragons ${events.length - regular}`) : `${label} ${events.length}`;
     descriptions.push(count);
     badge.dataset.hoverName = [count, ...(beginnerMode ? [objectiveGlossary[type]] : []), ...details].join('\n');
     badge.setAttribute('aria-label', count);
@@ -519,14 +519,14 @@ function renderTeam({ allies, opponents, seconds, events, teamSummary, profileLi
   const visibleEvents = events?.filter(event => eventTypes.includes(event.type)) ?? [];
   if (visibleEvents.length) {
     const feed = text('div', '', 'match-events');
-    feed.append(text('strong', '최근 주요 이벤트'));
+    feed.append(text('strong', t('최근 주요 이벤트', 'Recent key events')));
     const columns = text('div', '', 'event-columns');
     columns.style.setProperty('--event-columns', eventColumns);
     for (let i = 0; i < eventColumns && i * eventRows < visibleEvents.length; i++) {
       const column = document.createElement('div');
       for (const event of visibleEvents.slice(i * eventRows, (i + 1) * eventRows)) {
         const time = `${Math.floor(event.seconds / 60)}:${String(Math.floor(event.seconds % 60)).padStart(2, '0')}`;
-        const side = event.side === 'enemy' ? '적군' : event.side === 'ally' ? '아군' : '팀 미확인';
+        const side = event.side === 'enemy' ? t('적군', 'Enemy') : event.side === 'ally' ? t('아군', 'Ally') : t('팀 미확인', 'Unknown team');
         column.append(text('div', `${time} · ${side} · ${event.label}`, `event-${event.side ?? 'unknown'}`));
       }
       columns.append(column);
@@ -553,7 +553,7 @@ function renderDetails(data) {
     byId(id).hidden = !data[id];
     byId(id).textContent = data[id] ?? '';
   }
-  byId('empty').textContent = data.empty ?? '표시할 정보가 없습니다.';
+  byId('empty').textContent = data.empty ?? t('표시할 정보가 없습니다.', 'No information to display.');
   byId('empty').hidden = entries.length > 0 || metrics.length > 0;
   const rows = document.createDocumentFragment();
   for (const entry of entries) {
@@ -569,7 +569,7 @@ function updateRespawns() {
   const now = Date.now();
   for (const element of document.querySelectorAll('[data-respawn]')) {
     const seconds = Math.ceil((Number(element.dataset.respawn) - now) / 1000);
-    const status = seconds > 0 ? ` · 부활 ${seconds}초` : ' · 부활 확인 중';
+    const status = seconds > 0 ? t(` · 부활 ${seconds}초`, ` · Respawn ${seconds}s`) : t(' · 부활 확인 중', ' · Checking respawn');
     if (element.textContent !== status) element.textContent = status;
   }
 }
@@ -581,7 +581,7 @@ function appendStats(target, values) {
     metric.append(text('strong', value));
     if (bonus !== undefined) {
       const itemBonus = text('span', ` (${bonus})`, bonus === '0' ? 'own-bonus zero-stat' : 'own-bonus');
-      itemBonus.setAttribute('aria-label', `아이템 고정 보너스 ${bonus}`);
+      itemBonus.setAttribute('aria-label', t(`아이템 고정 보너스 ${bonus}`, `Item flat bonus ${bonus}`));
       metric.append(itemBonus);
     }
     target.append(metric);
@@ -614,18 +614,18 @@ function infoRow(entry, seconds, bonusId) {
   const heading = document.createElement('dt');
   const name = text('span', title, 'row-name');
   if (entry.effect) name.dataset.hoverName = `${entry.name}\n${entry.effect}`;
-  if (entry.currentOpponent) name.append(text('span', '이번 경기', 'current-opponent-badge'));
-  if (entry.self) name.prepend(text('strong', '나', 'self-badge'));
+  if (entry.currentOpponent) name.append(text('span', t('이번 경기', 'This match'), 'current-opponent-badge'));
+  if (entry.self) name.prepend(text('strong', t('나', 'Me'), 'self-badge'));
   heading.append(name);
   if (Number.isInteger(entry.health)) {
-    const marker = warning === 'critical-health' ? ' 위험' : warning ? ' 낮음' : '';
+    const marker = warning === 'critical-health' ? t(' 위험', ' critical') : warning ? t(' 낮음', ' low') : '';
     const health = text('span', `${entry.health}%${marker}`, 'row-health');
-    health.setAttribute('aria-label', `화면 체력 약 ${entry.health}%${marker}`);
+    health.setAttribute('aria-label', t(`화면 체력 약 ${entry.health}%${marker}`, `On-screen health about ${entry.health}%${marker}`));
     heading.append(health);
   }
   label.append(heading);
   if (entry.bot) {
-    label.append(text('dd', '봇', 'player-profile'));
+    label.append(text('dd', t('봇', 'Bot'), 'player-profile'));
   } else if (typeof entry.playerId === 'string' && /^[^#\r\n]+#[^#\s]+$/.test(entry.playerId)) {
     name.dataset.profileHover = entry.playerId;
     const portrait = row.querySelector(':scope > img');
@@ -635,7 +635,7 @@ function infoRow(entry, seconds, bonusId) {
       const button = text('button', entry.playerId, 'profile-link');
       button.type = 'button';
       button.dataset.profileId = entry.playerId;
-      button.setAttribute('aria-label', `${entry.playerId} Riot 프로필 보기`);
+      button.setAttribute('aria-label', t(`${entry.playerId} Riot 프로필 보기`, `View ${entry.playerId} Riot profile`));
       identity.append(button);
     } else {
       identity.textContent = entry.playerId;
@@ -668,7 +668,7 @@ function infoRow(entry, seconds, bonusId) {
     appendStats(button, entry.itemBonuses.summary);
     button.type = 'button';
     button.dataset.bonusId = bonusId;
-    button.dataset.bonusDetail = ['아이템 보너스 · 고정 능력치',
+    button.dataset.bonusDetail = [t('아이템 보너스 · 고정 능력치', 'Item bonus · Flat stats'),
       entry.itemBonuses.summary.map(([name, value]) => `${name} ${value}`).join(' · '),
       ...entry.itemBonuses.details].join('\n');
     bonuses.append(button);
@@ -681,7 +681,7 @@ function infoRow(entry, seconds, bonusId) {
     for (const pick of entry.picks ?? []) {
       const icon = pick.icon ? image(pick.icon, pick.name) : text('span', pick.name, 'chip');
       if (pick.coolingDown) icon.classList.add('cooling-down');
-      const hoverName = pick.coolingDown ? `${pick.name} · 재사용 대기 중` : pick.name;
+      const hoverName = pick.coolingDown ? `${pick.name} · ${t('재사용 대기 중', 'on cooldown')}` : pick.name;
       if (pick.effect || team) icon.dataset.hoverName = pick.effect ? `${hoverName}\n${pick.effect}` : hoverName;
       group.append(icon);
       names.push(pick.name);
@@ -706,12 +706,12 @@ function infoRow(entry, seconds, bonusId) {
       const { cs, vision } = entry.scores;
       const fields = [];
       if (Number.isFinite(cs)) {
-        if (beginnerMode) fields.push('CS: 처치한 미니언·몬스터 수. 라인에서는 막타 연습을 확인하는 지표입니다.');
+        if (beginnerMode) fields.push(t('CS: 처치한 미니언·몬스터 수. 라인에서는 막타 연습을 확인하는 지표입니다.', 'CS: minions and monsters killed. In lane it tracks last-hitting practice.'));
         fields.push(`CS ${cs}`);
-        if (Number.isFinite(seconds) && seconds > 0) fields.push(`CS/분 ${(cs * 60 / seconds).toFixed(1)}`);
+        if (Number.isFinite(seconds) && seconds > 0) fields.push(`${t('CS/분', 'CS/min')} ${(cs * 60 / seconds).toFixed(1)}`);
       }
-      if (Number.isFinite(vision)) fields.push(`시야 점수 ${Number(vision.toFixed(1))}`);
-      if (beginnerMode && entry.note === 'K/D/A') fields.push('K/D/A: 킬 / 데스 / 어시스트');
+      if (Number.isFinite(vision)) fields.push(t(`시야 점수 ${Number(vision.toFixed(1))}`, `Vision score ${Number(vision.toFixed(1))}`));
+      if (beginnerMode && entry.note === 'K/D/A') fields.push(t('K/D/A: 킬 / 데스 / 어시스트', 'K/D/A: Kills / Deaths / Assists'));
       if (fields.length) stat.dataset.hoverName = fields.join('\n');
     }
     row.append(stat);

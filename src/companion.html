@@ -5,43 +5,44 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'">
   <title>Nanum LoL — 경기 도우미</title>
   <link rel="stylesheet" href="companion.css">
+  <script defer src="locale.js"></script>
   <script defer src="companion.js"></script>
 </head>
 <body>
-  <header><h1>Nanum LoL</h1><nav aria-label="경기 도우미">
-    <button type="button" data-view="review">내 경기 복기</button>
-    <button type="button" data-view="prep">픽 도우미</button>
-    <button type="button" data-view="patch">패치 변경</button>
-    <button type="button" data-view="tier">포지션별 승률</button>
+  <header><h1>Nanum LoL</h1><nav aria-label="경기 도우미" data-i18n-aria-label="Match companion">
+    <button type="button" data-view="review" data-i18n-text="My match review">내 경기 복기</button>
+    <button type="button" data-view="prep" data-i18n-text="Pick helper">픽 도우미</button>
+    <button type="button" data-view="patch" data-i18n-text="Patch changes">패치 변경</button>
+    <button type="button" data-view="tier" data-i18n-text="Win rate by position">포지션별 승률</button>
   </nav></header>
   <main>
     <section id="review" hidden>
-      <h2>내 경기 복기</h2>
-      <p>이 앱이 기록한 경기만 표시합니다. 동시간대 표본이 없는 경기의 지표는 추정하지 않습니다.</p>
-      <div class="controls"><label>경기 <select id="matches"></select></label><button id="refresh-history">새로고침</button></div>
+      <h2 data-i18n-text="My match review">내 경기 복기</h2>
+      <p data-i18n-text="Only matches recorded by this app are shown. Metrics for matches without a same-time sample are not estimated.">이 앱이 기록한 경기만 표시합니다. 동시간대 표본이 없는 경기의 지표는 추정하지 않습니다.</p>
+      <div class="controls"><label><span data-i18n-text="Match">경기</span> <select id="matches"></select></label><button id="refresh-history" data-i18n-text="Refresh">새로고침</button></div>
       <div id="review-body" aria-live="polite"></div>
     </section>
     <section id="prep" hidden>
-      <h2>픽 도우미</h2>
-      <p>내 선택만 읽습니다. 룬·주문·게임 설정을 자동으로 변경하지 않습니다.</p>
-      <div class="controls"><label><input type="checkbox" id="follow-pick" checked> 내 픽 따라가기</label><button id="choose-lockfile">LoL lockfile 선택</button></div>
+      <h2 data-i18n-text="Pick helper">픽 도우미</h2>
+      <p data-i18n-text="Only reads your own selection. Never changes runes, spells, or game settings automatically.">내 선택만 읽습니다. 룬·주문·게임 설정을 자동으로 변경하지 않습니다.</p>
+      <div class="controls"><label><input type="checkbox" id="follow-pick" checked> <span data-i18n-text="Follow my pick">내 픽 따라가기</span></label><button id="choose-lockfile" data-i18n-text="Select LoL lockfile">LoL lockfile 선택</button></div>
       <p id="pick-status" role="status"></p>
-      <div class="controls"><label>챔피언 <select id="prep-champion"></select></label><label>포지션 <select id="prep-role"></select></label></div>
+      <div class="controls"><label><span data-i18n-text="Champion">챔피언</span> <select id="prep-champion"></select></label><label><span data-i18n-text="Position">포지션</span> <select id="prep-role"></select></label></div>
       <div id="prep-body" aria-live="polite"></div>
     </section>
     <section id="patch" hidden>
-      <h2>패치 변경</h2>
-      <div class="controls"><label>챔피언 <select id="patch-champion"></select></label><button id="official-notes">Riot 공식 패치 노트 열기</button></div>
+      <h2 data-i18n-text="Patch changes">패치 변경</h2>
+      <div class="controls"><label><span data-i18n-text="Champion">챔피언</span> <select id="patch-champion"></select></label><button id="official-notes" data-i18n-text="Open official Riot patch notes">Riot 공식 패치 노트 열기</button></div>
       <div id="patch-body" aria-live="polite"></div>
     </section>
     <section id="tier" hidden>
-      <h2>포지션별 승률</h2>
-      <div class="controls"><label>포지션 <select id="tier-role"></select></label></div>
+      <h2 data-i18n-text="Win rate by position">포지션별 승률</h2>
+      <div class="controls"><label><span data-i18n-text="Position">포지션</span> <select id="tier-role"></select></label></div>
       <div id="tier-body" aria-live="polite"></div>
     </section>
     <section id="profile" hidden>
-      <h2 id="profile-name">Riot 유저 프로필</h2>
-      <p>Riot API · KR 솔로 랭크</p>
+      <h2 id="profile-name" data-i18n-text="Riot user profile">Riot 유저 프로필</h2>
+      <p data-i18n-text="Riot API · KR Solo Queue">Riot API · KR 솔로 랭크</p>
       <div id="profile-summary" aria-live="polite"></div>
       <div id="profile-matches"></div>
     </section>

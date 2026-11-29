@@ -1,6 +1,9 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { buildStatsCards } = require('../src/visuals.cjs');
+const { configureLocale } = require('../src/locale.cjs');
+
+configureLocale('ko-KR');
 
 const catalog = {
   version: '16.23.1', items: { 3118: { name: '악의', description: '<stats>주문력 70</stats>' } },
@@ -36,4 +39,13 @@ test('overall and matchup samples are distinct and insufficient records do not i
   ]);
   assert.match(buildStatsCards(undefined, catalog, 'MIDDLE').builds.empty, /연결하지 못했습니다/);
   assert.match(buildStatsCards(undefined, catalog).builds.empty, /포지션/);
+});
+
+test('an English client receives English meta labels without changing the sample', () => {
+  configureLocale('en-US');
+  const { rates, matchups } = buildStatsCards(sample, catalog, 'MIDDLE');
+  assert.match(rates.source, /KR Ranked Solo.*Patch 16\.23.*Mid/);
+  assert.deepEqual(rates.metrics, [['Win rate', '50.8%']]);
+  assert.equal(matchups.rows[1].value, 'Insufficient sample');
+  assert.equal(matchups.rows[1].tone, 'unranked');
 });

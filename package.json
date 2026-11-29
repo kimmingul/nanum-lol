@@ -13,7 +13,7 @@
   "main": "src/main.cjs",
   "scripts": {
     "start": "electron .",
-    "test": "node --test test/champion.test.cjs test/meta-cards.test.cjs test/card-placement.test.cjs",
+    "test": "node --test test/champion.test.cjs test/meta-cards.test.cjs test/card-placement.test.cjs test/locale.test.cjs",
     "package:win": "node scripts/package-win.mjs"
   },
   "dependencies": {

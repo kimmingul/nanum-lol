@@ -1,7 +1,8 @@
 const { gameIcon, itemEffect } = require('./visuals.cjs');
+const { t, locale } = require('./locale.cjs');
 
 const directions = ['damage', 'durable', 'utility'];
-const directionLabels = { damage: '딜·관통', durable: '생존', utility: '기동·유틸' };
+const directionLabels = () => ({ damage: t('딜·관통', 'Damage / Pen'), durable: t('생존', 'Survivability'), utility: t('기동·유틸', 'Mobility / Utility') });
 const isCore = item => item?.maps?.['11'] && item.gold?.purchasable && item.inStore !== false && !item.requiredChampion &&
   !item.requiredAlly && !item.consumed && !item.tags?.some(tag => ['Boots', 'Jungle', 'GoldPer', 'Trinket', 'Consumable'].includes(tag)) &&
   item.from?.length > 0 && item.gold.total >= 2000;
@@ -37,22 +38,22 @@ function beginnerBenefit(item, direction) {
   const stats = item.stats ?? {};
   const has = tag => item.tags?.includes(tag);
   const benefits = direction === 'damage' ? [
-    [has('MagicPenetration'), '적의 마법 방어를 일부 무시해 마법 피해를 더 줄 수 있어요.'],
-    [has('ArmorPenetration'), '적의 물리 방어를 일부 무시해 물리 피해를 더 줄 수 있어요.'],
-    [stats.FlatMagicDamageMod > 0, '주문력이 올라 주문력에 비례하는 스킬이 강해져요.'],
-    [stats.FlatPhysicalDamageMod > 0, '공격력이 올라 기본 공격과 공격력에 비례하는 스킬이 강해져요.'],
-    [has('AttackSpeed'), '기본 공격을 더 자주 할 수 있어요.'],
-    [has('CriticalStrike'), '기본 공격이 더 큰 피해를 줄 확률이 높아져요.'],
+    [has('MagicPenetration'), t('적의 마법 방어를 일부 무시해 마법 피해를 더 줄 수 있어요.', 'Ignores some enemy magic resistance so your magic damage hits harder.')],
+    [has('ArmorPenetration'), t('적의 물리 방어를 일부 무시해 물리 피해를 더 줄 수 있어요.', 'Ignores some enemy armor so your physical damage hits harder.')],
+    [stats.FlatMagicDamageMod > 0, t('주문력이 올라 주문력에 비례하는 스킬이 강해져요.', 'Raises ability power, strengthening abilities that scale with it.')],
+    [stats.FlatPhysicalDamageMod > 0, t('공격력이 올라 기본 공격과 공격력에 비례하는 스킬이 강해져요.', 'Raises attack damage, strengthening basic attacks and abilities that scale with it.')],
+    [has('AttackSpeed'), t('기본 공격을 더 자주 할 수 있어요.', 'Lets you basic attack more often.')],
+    [has('CriticalStrike'), t('기본 공격이 더 큰 피해를 줄 확률이 높아져요.', 'Raises the chance your basic attacks deal extra damage.')],
   ] : direction === 'durable' ? [
-    [stats.FlatArmorMod > 0 && stats.FlatSpellBlockMod > 0, '물리 피해와 마법 피해를 모두 덜 받아요.'],
-    [stats.FlatSpellBlockMod > 0, '적에게 받는 마법 피해를 줄여줘요.'],
-    [stats.FlatArmorMod > 0, '적에게 받는 물리 피해를 줄여줘요.'],
-    [stats.FlatHPPoolMod > 0, '최대 체력이 늘어 적의 공격을 더 오래 버틸 수 있어요.'],
+    [stats.FlatArmorMod > 0 && stats.FlatSpellBlockMod > 0, t('물리 피해와 마법 피해를 모두 덜 받아요.', 'Take less physical and magic damage.')],
+    [stats.FlatSpellBlockMod > 0, t('적에게 받는 마법 피해를 줄여줘요.', 'Reduces magic damage you take from enemies.')],
+    [stats.FlatArmorMod > 0, t('적에게 받는 물리 피해를 줄여줘요.', 'Reduces physical damage you take from enemies.')],
+    [stats.FlatHPPoolMod > 0, t('최대 체력이 늘어 적의 공격을 더 오래 버틸 수 있어요.', 'Increases max health so you can survive enemy attacks longer.')],
   ] : [
-    [has('HealAndShieldPower'), '내가 주는 회복과 보호막이 더 강해져요.'],
-    [has('Slow'), '적의 이동을 늦추는 데 도움이 돼요.'],
-    [has('Movement') || has('NonbootsMovement') || stats.PercentMovementSpeedMod > 0, '이동 속도 효과로 거리 조절에 도움이 돼요.'],
-    [has('AbilityHaste') || has('CooldownReduction'), '스킬을 다시 쓸 때까지 기다리는 시간이 줄어들어요.'],
+    [has('HealAndShieldPower'), t('내가 주는 회복과 보호막이 더 강해져요.', 'Strengthens the healing and shields you provide.')],
+    [has('Slow'), t('적의 이동을 늦추는 데 도움이 돼요.', 'Helps slow enemy movement.')],
+    [has('Movement') || has('NonbootsMovement') || stats.PercentMovementSpeedMod > 0, t('이동 속도 효과로 거리 조절에 도움이 돼요.', 'Movement speed helps you control spacing.')],
+    [has('AbilityHaste') || has('CooldownReduction'), t('스킬을 다시 쓸 때까지 기다리는 시간이 줄어들어요.', 'Shortens the wait before you can use abilities again.')],
   ];
   return benefits.find(([matches]) => matches)?.[1];
 }
@@ -114,25 +115,25 @@ function recommendItems({ catalog, version, items, champion, position, runes, ru
   }
   function row(candidate, direction, useStats) {
     const { item, id, cost, usesComponents, cooccurrence } = candidate;
-    const reasons = [`${directionLabels[direction]} · 보유 아이템·룬 기반 제안`];
-    if (useStats && cooccurrence) reasons.push(`같은 포지션의 최종 장비 표본 ${cooccurrence}경기`);
+    const reasons = [t(`${directionLabels()[direction]} · 보유 아이템·룬 기반 제안`, `${directionLabels()[direction]} · Suggested from your items and runes`)];
+    if (useStats && cooccurrence) reasons.push(t(`같은 포지션의 최종 장비 표본 ${cooccurrence}경기`, `${cooccurrence} final-build games in the same position`));
     const stats = item.stats ?? {};
-    const labels = direction === 'damage' ? [['FlatMagicDamageMod', '주문'], ['FlatPhysicalDamageMod', '공격']] :
-      direction === 'durable' ? [['FlatArmorMod', '방어'], ['FlatSpellBlockMod', '마저'], ['FlatHPPoolMod', '체력']] :
-        [['FlatMovementSpeedMod', '이속']];
+    const labels = direction === 'damage' ? [['FlatMagicDamageMod', t('주문', 'AP')], ['FlatPhysicalDamageMod', t('공격', 'AD')]] :
+      direction === 'durable' ? [['FlatArmorMod', t('방어', 'Armor')], ['FlatSpellBlockMod', t('마저', 'MR')], ['FlatHPPoolMod', t('체력', 'HP')]] :
+        [['FlatMovementSpeedMod', t('이속', 'MS')]];
     const benefits = labels.flatMap(([key, label]) => stats[key] > 0 ? [`${label} +${stats[key]}`] : []);
-    if (direction === 'damage' && item.tags?.some(tag => tag === 'MagicPenetration' || tag === 'ArmorPenetration')) benefits.push('관통');
-    if (direction === 'utility' && item.tags?.includes('Slow')) benefits.push('둔화');
-    if (direction === 'utility' && item.tags?.includes('AbilityHaste')) benefits.push('스킬 가속');
+    if (direction === 'damage' && item.tags?.some(tag => tag === 'MagicPenetration' || tag === 'ArmorPenetration')) benefits.push(t('관통', 'Pen'));
+    if (direction === 'utility' && item.tags?.includes('Slow')) benefits.push(t('둔화', 'Slow'));
+    if (direction === 'utility' && item.tags?.includes('AbilityHaste')) benefits.push(t('스킬 가속', 'Ability haste'));
     if (benefits.length) reasons.push(benefits.slice(0, 2).join(', '));
-    if (usesComponents) reasons.push('보유 부품 반영');
+    if (usesComponents) reasons.push(t('보유 부품 반영', 'Counts owned components'));
     const beginnerDescription = [
       beginnerBenefit(item, direction),
-      useStats && cooccurrence ? `같은 포지션에서 최종 장비로 사용한 표본이 ${cooccurrence}경기 있어요.` : undefined,
-      usesComponents ? '이미 가진 부품을 쓸 수 있어 지금 필요한 골드가 줄어요.' : undefined,
+      useStats && cooccurrence ? t(`같은 포지션에서 최종 장비로 사용한 표본이 ${cooccurrence}경기 있어요.`, `${cooccurrence} games in the same position finished with this item.`) : undefined,
+      usesComponents ? t('이미 가진 부품을 쓸 수 있어 지금 필요한 골드가 줄어요.', 'You can use components you already own, lowering the gold you need now.') : undefined,
     ].filter(Boolean).join(' ');
     return { id, name: item.name, icon: gameIcon(version, 'item', `${id}.png`), effect: itemEffect(item), description: reasons.join(' · '), beginnerDescription,
-      value: `${cost.toLocaleString('ko-KR')} G`, note: !Number.isFinite(gold) ? undefined : gold >= cost ? '골드 충족' : `${Math.ceil(cost-gold).toLocaleString('ko-KR')} G 부족` };
+      value: `${cost.toLocaleString(locale() === 'ko' ? 'ko-KR' : 'en-US')} G`, note: !Number.isFinite(gold) ? undefined : gold >= cost ? t('골드 충족', 'Enough gold') : t(`${Math.ceil(cost-gold).toLocaleString('ko-KR')} G 부족`, `${Math.ceil(cost-gold).toLocaleString('en-US')} G short`) };
   }
   const primary = rank(automatic, true);
   const automaticRows = primary.slice(0, 2).map(candidate => row(candidate, automatic, true));
@@ -140,7 +141,7 @@ function recommendItems({ catalog, version, items, champion, position, runes, ru
     .flatMap(direction => rank(direction, false).slice(0, 3).map(candidate => [direction, candidate]))
     .find(([, candidate]) => !automaticRows.some(entry => entry.id === candidate.id));
   if (alternative) automaticRows.push(row(alternative[1], alternative[0], false));
-  return { focus: directionLabels[automatic], rowsByDirection: { auto: automaticRows,
+  return { focus: directionLabels()[automatic], rowsByDirection: { auto: automaticRows,
     ...Object.fromEntries(directions.map(direction => [direction, rank(direction, false).slice(0, 3).map(candidate => row(candidate, direction, false))])) } };
 }
 

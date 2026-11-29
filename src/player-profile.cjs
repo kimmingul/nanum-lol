@@ -13,6 +13,12 @@ const statusMessages = {
   404: 'Riot API에서 이 계정의 전적을 찾지 못했습니다',
   429: 'Riot API 조회 한도 초과 · 잠시 후 다시 확인하세요',
 };
+const englishStatusMessages = {
+  401: 'Riot API authentication failed · Check your API key',
+  403: 'Riot API access denied · Check the key expiration and permissions',
+  404: 'No Riot API profile found for this account',
+  429: 'Riot API rate limit exceeded · Try again later',
+};
 
 const recentCount = 20;
 
@@ -47,9 +53,11 @@ function createProfileLookup(region, key) {
     return { results, scanned: ids.length };
   }
 
-  return async (id, champion) => {
-    if (!key) return '전적 조회 미설정 · Riot API 키 필요';
-    if (!route) return '지원되는 LoL 서버 지역을 확인하지 못했습니다';
+  return async (id, champion, language = 'ko') => {
+    const english = language === 'en';
+    const t = (ko, en) => english ? en : ko;
+    if (!key) return t('전적 조회 미설정 · Riot API 키 필요', 'Profile lookup not configured · Riot API key required');
+    if (!route) return t('지원되는 LoL 서버 지역을 확인하지 못했습니다', 'Could not identify a supported LoL server region');
     const now = Date.now();
     for (const [entry, value] of cache) if (value.expires <= now) cache.delete(entry);
     const [platform, routing] = route;
@@ -65,35 +73,42 @@ function createProfileLookup(region, key) {
           get(platform, `/lol/league/v4/entries/by-puuid/${player}`),
         ]);
         const rank = leagues.find(row => row.queueType === 'RANKED_SOLO_5x5');
-        const total = rank ? rank.wins + rank.losses : 0;
-        const ranked = rank ? `솔로 랭크 ${rank.tier} ${rank.rank}` : '솔로 랭크 미배치';
-        const rate = total > 0 ? ` · 승률 ${(100 * rank.wins / total).toFixed(1)}% (${rank.wins}승 ${rank.losses}패)` : '';
-        return { puuid, summary: `계정 레벨 ${summoner.summonerLevel}\n${ranked}${rate}` };
+        return { puuid, level: summoner.summonerLevel, rank };
       })().catch(error => {
         entry.expires = Date.now() + 30_000;
-        return { summary: statusMessages[error.status] ?? 'Riot API 전적을 조회할 수 없습니다' };
+        return { errorStatus: error.status };
       });
       cache.set(id, entry);
     }
-    const { puuid, summary } = await entry.result;
-    if (!puuid || !Number.isInteger(champion?.key)) return summary;
+    const { puuid, level, rank, errorStatus } = await entry.result;
+    if (!puuid) return (english ? englishStatusMessages : statusMessages)[errorStatus] ??
+      t('Riot API 전적을 조회할 수 없습니다', 'Could not load the Riot API profile');
+    const totalRanked = rank ? rank.wins + rank.losses : 0;
+    const ranked = rank ? t(`솔로 랭크 ${rank.tier} ${rank.rank}`, `Ranked Solo ${rank.tier} ${rank.rank}`) :
+      t('솔로 랭크 미배치', 'Ranked Solo unranked');
+    const rate = totalRanked > 0 ? `${(100 * rank.wins / totalRanked).toFixed(1)}%` : '';
+    const summary = t(`계정 레벨 ${level}`, `Account level ${level}`) + `\n${ranked}` +
+      (rate ? t(` · 승률 ${rate} (${rank.wins}승 ${rank.losses}패)`, ` · Win rate ${rate} (${rank.wins}W ${rank.losses}L)`) : '');
+    if (!Number.isInteger(champion?.key)) return summary;
     entry.history ??= summarizeHistory(routing, puuid).catch(() => undefined);
     const history = await entry.history;
-    if (!history) return `${summary}\n${champion.name} 최근 전적 조회 실패`;
+    if (!history) return `${summary}\n${t(`${champion.name} 최근 전적 조회 실패`, `Could not load recent ${champion.name} matches`)}`;
     const games = history.results.get(champion.key) ?? [];
     const wins = games.filter(game => game.win).length;
     const losses = games.length - wins;
     const days = new Map();
     for (const { win, kills, deaths, assists, timestamp } of [...games].sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0))) {
       const date = new Date(timestamp);
-      const day = Number.isFinite(date.getTime()) ? `${date.getMonth() + 1}/${date.getDate()}` : '날짜 미확인';
+      const day = Number.isFinite(date.getTime()) ? `${date.getMonth() + 1}/${date.getDate()}` : t('날짜 미확인', 'Date unknown');
       if (!days.has(day)) days.set(day, []);
       days.get(day).push({ win, kills, deaths, assists });
     }
-    const sample = `최근 솔로 랭크 ${history.scanned}경기 중 · ${champion.name}`;
+    const sample = t(`최근 솔로 랭크 ${history.scanned}경기 중 · ${champion.name}`, `Last ${history.scanned} Ranked Solo games · ${champion.name}`);
     const total = wins + losses;
+    const record = total ? t(`${total}경기 · ${wins}승 ${losses}패`, `${total} games · ${wins}W ${losses}L`) +
+      ` (${(100 * wins / total).toFixed(1)}%)` : t('전적 없음', 'No matches');
     return {
-      summary: `${summary}\n${sample} ${total ? `${total}경기 · ${wins}승 ${losses}패 (${(100 * wins / total).toFixed(1)}%)` : '전적 없음'}`,
+      summary: `${summary}\n${sample} ${record}`,
       days: [...days],
     };
   };

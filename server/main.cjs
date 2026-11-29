@@ -49,7 +49,7 @@ const server = createServer(async (req, res) => {
           (championKey !== null && (!positiveId(championKey) || name.length > 40))) {
         return json(res, 400, { error: 'Expected Riot ID and optionally a champion ID' });
       }
-      const profile = await lookup(id, championKey === null ? undefined : { key: Number(championKey), name });
+      const profile = await lookup(id, championKey === null ? undefined : { key: Number(championKey), name }, query.get('lang'));
       return json(res, 200, typeof profile === 'string' ? { summary: profile } : profile);
     }
     if (pathname === '/v1/meta') {

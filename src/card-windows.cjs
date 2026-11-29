@@ -6,6 +6,7 @@ const { nearestFreeBounds } = require('./card-placement.cjs');
 const { leagueRegion } = require('./companion-data.cjs');
 const { readPlayerProfile } = require('./private-backend.cjs');
 const { beginnerGoal } = require('./beginner-goals.cjs');
+const { t, locale } = require('./locale.cjs');
 
 const width = 330;
 const headerHeight = 40; // Title bar plus card border and margin.
@@ -14,7 +15,7 @@ const inset = 12;
 const gap = 12;
 const definitions = [
   { id: 'champion', title: 'Nanum LoL', height: 188, maxWidth: 450 },
-  { id: 'team', title: '팀 현황', height: 470, maxWidth: 900 },
+  { id: 'team', title: t('팀 현황', 'Team status'), height: 470, maxWidth: 900 },
 ];
 
 function defaultPlacement(card, game) {
@@ -239,7 +240,7 @@ function createCardWindows(onToggleOverlay, showPlayerProfile) {
     const row = profileRow(event, id);
     if (row) return profileRegion === 'kr'
       ? readPlayerProfile(id, { key: row.championKey, name: row.name })
-      : 'Oracle 전적 조회는 KR 서버만 지원합니다';
+      : t('Oracle 전적 조회는 KR 서버만 지원합니다', 'Oracle profile lookup supports the KR server only');
   }
 
   function updateInput() {
@@ -456,7 +457,7 @@ function createCardWindows(onToggleOverlay, showPlayerProfile) {
     },
     async load() {
       await Promise.all(cards.map(async card => {
-        await card.win.loadFile(join(__dirname, 'index.html'), { query: { card: card.id, title: card.title } });
+        await card.win.loadFile(join(__dirname, 'index.html'), { query: { card: card.id, title: card.title, lang: locale() } });
         card.ready = true;
         if (card === main) publishVisibility();
         publishAppearance(card);

@@ -1,5 +1,6 @@
 const { readFileSync, renameSync, writeFileSync } = require('node:fs');
-const { beginnerReview } = require('./beginner-goals.cjs');
+const { beginnerReview, inferLegacyPracticePosition } = require('./beginner-goals.cjs');
+const { locale } = require('./locale.cjs');
 
 const checkpoints = [10, 15];
 
@@ -37,25 +38,28 @@ function openMatchHistory(path) {
     append(review, result) {
       if (!review.last) return;
       const { practicePosition, ...record } = review;
-      let coaching;
-      if (practicePosition !== undefined) {
-        const previous = matches.find(match => comparableMatch(match, record) &&
-          Number.isFinite(match.checkpoints?.[10]?.creepScore));
-        coaching = beginnerReview(practicePosition, record.checkpoints[10], record.last, previous?.checkpoints[10]);
-      }
-      const next = [{ ...record, coaching, result, finishedAt: Date.now() }, ...matches].slice(0, 100);
+      const previous = practicePosition === undefined ? undefined : matches.find(match => comparableMatch(match, record) &&
+        Number.isFinite(match.checkpoints?.[10]?.creepScore));
+      const previousCS = previous?.checkpoints[10].creepScore;
+      const next = [{ ...record, practicePosition, previousCS, result, finishedAt: Date.now() }, ...matches].slice(0, 100);
       const temporary = `${path}.tmp`;
       writeFileSync(temporary, JSON.stringify(next), 'utf8');
       renameSync(temporary, path);
       matches = next;
-      return coaching;
+      return practicePosition !== undefined;
     },
     list() {
       return matches.map((record, index) => {
-        const { account, ...match } = record;
+        const { account, practicePosition, previousCS, coaching: savedCoaching, ...match } = record;
         const comparable = matches.slice(index + 1).filter(previous => comparableMatch(previous, record)).slice(0, 5);
         const previous = comparable.map(({ last, checkpoints }) => ({ last, checkpoints }));
-        return { ...match, previous };
+        const legacy = practicePosition === undefined ? inferLegacyPracticePosition(savedCoaching) : undefined;
+        const position = practicePosition === undefined ? legacy : practicePosition;
+        const legacyBaseline = typeof savedCoaching === 'string' ? /이전 비교 경기\((\d+)개\)/.exec(savedCoaching) : null;
+        const baseline = previousCS ?? (legacyBaseline ? Number(legacyBaseline[1]) : undefined);
+        const coaching = position === undefined || (legacy !== undefined && locale() === 'ko') ? savedCoaching :
+          beginnerReview(position, match.checkpoints?.[10], match.last, { creepScore: baseline });
+        return { ...match, previous, coaching };
       });
     },
   };

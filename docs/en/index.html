@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A League of Legends match helper from Nanum Space: see champion and team status at a glance, then review in one line after the match.">
+  <meta name="theme-color" content="#0a101c">
+  <title>Nanum LoL — At a glance during the match</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/nanum-lol.svg">
+  <link rel="alternate" hreflang="ko" href="https://kimmingul.github.io/nanum-lol/">
+  <link rel="alternate" hreflang="en" href="https://kimmingul.github.io/nanum-lol/en/">
+  <link rel="stylesheet" href="../site.css">
+</head>
+<body>
+  <header class="site-header wrap" id="top">
+    <a class="brand" href="#top"><img src="../assets/nanum-lol.svg" width="32" height="32" alt=""> Nanum LoL</a>
+    <nav aria-label="Main pages">
+      <a href="#features">Features</a><a href="#screens">Screenshots</a><a href="#download">Download</a><a href="../" hreflang="ko" lang="ko">한국어</a>
+    </nav>
+  </header>
+  <main>
+    <section class="hero wrap" aria-labelledby="headline">
+      <div class="hero-copy">
+        <p class="eyebrow">NANUMSPACE <span>·</span> WINDOWS x64</p>
+        <h1 id="headline">At a glance during the match,<br><em>one line after it.</em></h1>
+        <p class="lede">Champion and team status over the game, what you learned today after the match. Nanum LoL is a Windows app from Nanum Space that helps you play and practice League of Legends.</p>
+        <div class="actions"><a class="button primary" href="#download">Download for Windows</a><a class="button" href="https://github.com/kimmingul/nanum-lol">View on GitHub</a></div>
+        <ul class="tags" aria-label="Distribution info"><li>Windows installer</li><li>Company certificate signed</li><li>Beginner mode</li></ul>
+      </div>
+      <aside class="hero-panel" aria-label="Key features by match phase">
+        <div class="panel-header"><span class="status-dot" aria-hidden="true"></span> NANUM LOL <span>Match helper</span></div>
+        <ol>
+          <li><span>01</span><div><strong>Prepare for this match</strong><p>Check champion abilities, runes and spells</p></div></li>
+          <li><span>02</span><div><strong>Team status at a glance</strong><p>Compare allies, enemies and key events</p></div></li>
+          <li><span>03</span><div><strong>Post-match review</strong><p>Practice goal and CS at 10 minutes vs. earlier matches</p></div></li>
+        </ol>
+      </aside>
+    </section>
+    <section class="wrap section" id="features">
+      <p class="eyebrow">FEATURES</p><h2>Only the info you need, all at once.</h2>
+      <div class="feature-grid">
+        <article><span class="feature-id">01 / OVERLAY</span><h3>Team status and objectives</h3><p>Compare kills, deaths, dragons, heralds, barons and turrets with allies and enemies split left and right. Only confirmed gear and health read from the screen are shown.</p></article>
+        <article><span class="feature-id">02 / COACH</span><h3>Beginner mode and one-line review</h3><p>Start with one practice goal for your position. For last-hit practice, it compares your CS around 10 minutes with a comparable earlier match.</p></article>
+        <article><span class="feature-id">03 / RIOT DATA</span><h3>Meta stats and champion record</h3><p>Connect a separate backend to see win rates and builds from Riot match samples, plus recent records by Riot ID. Win rates are hidden when samples are small.</p></article>
+      </div>
+    </section>
+    <section class="wrap section" id="screens">
+      <p class="eyebrow">IN ACTION</p><h2>The app in action</h2>
+      <p class="section-description">Captured directly from Nanum LoL. These examples show the Korean-language interface; the app shows English when its language is English.</p>
+      <div class="screens-grid">
+        <figure><img src="../assets/champion-overlay.webp" width="274" height="485" loading="lazy" alt="Nanum LoL champion card in practice mode showing Quinn's passive and Q, W, E, R (Korean-language example)"><figcaption><strong>Champion card</strong> · Switch between abilities and meta stats with tabs. (Korean example)</figcaption></figure>
+        <figure><img src="../assets/team-overlay.webp" width="680" height="837" loading="lazy" alt="Nanum LoL team status card in practice mode with allies and enemies side by side and recent kill events (Korean-language example)"><figcaption><strong>Team status</strong> · Real practice-mode capture, Korean example. Riot IDs are hidden.</figcaption></figure>
+      </div>
+    </section>
+    <section class="wrap section" id="download">
+      <p class="eyebrow">DOWNLOAD</p><h2>Nanum LoL v0.1.3</h2>
+      <div class="download-panel"><div><h3>Windows x64</h3><p>Run the installer, open <strong>Nanum LoL</strong> from the Start menu, and set the game window mode to <strong>Borderless</strong>.</p></div><a class="button primary" href="https://github.com/kimmingul/nanum-lol/releases/download/v0.1.3/Nanum-LoL-0.1.3-win-x64-setup.exe">Download signed installer</a></div>
+      <p class="fineprint"><a href="https://github.com/kimmingul/nanum-lol/releases/tag/v0.1.3">Release notes and SHA-256</a> · The default build includes no Riot key or public backend.</p>
+    </section>
+    <section class="wrap section" id="develop">
+      <p class="eyebrow">DEVELOPERS</p><h2>Developer docs</h2>
+      <ul class="doc-links"><li><a href="https://github.com/kimmingul/nanum-lol/blob/main/README.en.md">README and getting started</a></li><li><a href="https://github.com/kimmingul/nanum-lol/blob/main/docs/development.md">Development &amp; verification (Korean)</a></li><li><a href="https://github.com/kimmingul/nanum-lol/blob/main/docs/architecture.md">Architecture (Korean)</a></li><li><a href="https://github.com/kimmingul/nanum-lol/blob/main/docs/backend.md">Riot backend (Korean)</a></li><li><a href="https://github.com/kimmingul/nanum-lol/blob/main/docs/release.md">Signing &amp; release (Korean)</a></li></ul>
+    </section>
+  </main>
+  <footer class="wrap site-footer">
+    <strong>Nanum LoL · Nanum Space Co., Ltd.</strong>
+    <p>Developer: Min-Gul Kim · <a href="mailto:mgkim@nanumspace.com">mgkim@nanumspace.com</a> · Development date: <time datetime="2026-11-30">2026-11-30</time></p>
+    <p>Nanum LoL is not endorsed by Riot Games and does not reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>
+  </footer>
+</body>
+</html>

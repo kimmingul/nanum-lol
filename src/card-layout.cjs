@@ -1,8 +1,13 @@
 const { readFileSync, renameSync, writeFileSync } = require('node:fs');
+const { t } = require('./locale.cjs');
 
 const eventNames = {
-  ChampionKill: '챔피언 처치', DragonKill: '드래곤 처치', BaronKill: '내셔 남작 처치',
-  HeraldKill: '협곡의 전령 처치', TurretKilled: '포탑 파괴', InhibKilled: '억제기 파괴',
+  get ChampionKill() { return t('챔피언 처치', 'Champion kill'); },
+  get DragonKill() { return t('드래곤 처치', 'Dragon slain'); },
+  get BaronKill() { return t('내셔 남작 처치', 'Baron Nashor slain'); },
+  get HeraldKill() { return t('협곡의 전령 처치', 'Rift Herald slain'); },
+  get TurretKilled() { return t('포탑 파괴', 'Turret destroyed'); },
+  get InhibKilled() { return t('억제기 파괴', 'Inhibitor destroyed'); },
 };
 const defaultEventTypes = Object.keys(eventNames);
 const defaultAppearance = { opacity: 30, background: '#0e141d', textSize: 100, healthWarning: 25, healthCritical: 10, healthPulse: true, beginnerMode: false, teamWidth: 680, eventColumns: 2, eventRows: 6, eventTypes: defaultEventTypes };
