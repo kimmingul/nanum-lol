@@ -1,0 +1,49 @@
+# Nanum LoL
+
+**경기 중엔 한눈에, 경기 후엔 한 줄로.** 나눔스페이스의 리그 오브 레전드 전용 비공식 Windows 오버레이입니다. 게임 설정이나 아이템을 자동으로 변경하지 않습니다.
+
+[Windows x64 다운로드](https://github.com/kimmingul/nanum-lol/releases/tag/v0.1.0) · [프로젝트 소개](https://kimmingul.github.io/nanum-lol/) · [문제 신고](https://github.com/kimmingul/nanum-lol/issues)
+
+## 실제 화면
+
+<img src="docs/assets/team-overlay.webp" alt="실제 연습 모드의 Nanum LoL 팀 현황 카드. Riot ID는 가렸습니다." width="620">
+
+챔피언 카드와 팀 현황 캡처는 [소개 페이지의 실제 화면](https://kimmingul.github.io/nanum-lol/#screens)에서도 볼 수 있습니다.
+
+## 시작하기
+
+1. 릴리즈의 `Nanum-LoL-0.1.0-win-x64.zip`을 내려받아 **폴더 전체를 압축 해제**하고 `NanumLoL.exe`를 실행합니다. 설치 프로그램이 아니며 실행 파일과 동봉 파일을 함께 두어야 합니다.
+2. Windows 알림 영역에서 Nanum LoL 아이콘을 확인합니다. LoL의 화면 모드를 **테두리 없음**으로 설정하고 경기나 연습 모드에 들어갑니다.
+3. 오버레이가 꺼져 있으면 트레이 메뉴나 메인 카드에서 켭니다. 기본 위치는 챔피언 카드가 왼쪽 위, 팀 현황이 오른쪽 위입니다. 카드 제목 부분을 끌어 이동하거나 메인 카드의 ↶로 위치를 초기화할 수 있습니다.
+4. **설정 → 초보 모드**를 켜면 연습 목표·용어 풀이·쉬운 아이템 추천 이유가 표시됩니다. 기록된 경기가 끝나면 한 줄 복기가 열립니다. 트레이의 **내 경기 복기**에서 다시 볼 수 있습니다.
+
+| 기능 | 앱만으로 사용 | 별도 Riot 백엔드 |
+|---|---|---|
+| 챔피언·스킬·룬·주문·아이템 정보 | 가능. 게임 데이터와 Riot 정적 데이터 사용 | 불필요 |
+| 팀 현황·오브젝트·최근 주요 이벤트 | 가능. 경기 중에 표시 | 불필요 |
+| 초보 모드·로컬 경기 복기 | 가능 | 불필요 |
+| 계정 레벨·티어·최근 챔피언 전적·프로필 | 연결 설정이 있을 때 표시 | 필요 · KR |
+| 메타 빌드 조합·승률·상성·포지션별 승률 | 연결 설정과 해당 패치 표본이 있을 때 표시 | 필요 · KR 솔로 랭크 |
+
+기본 다운로드에는 운영 서버 주소나 SSH 개인키가 들어 있지 않습니다. 정확한 양 팀 누적 골드나 화면에 보이지 않는 체력을 추정해서 표시하지 않습니다. 챔피언 전적은 최근 솔로 랭크 최대 20경기의 표본이며, `메타 통계`의 최종 아이템 조합은 **구매 순서가 아닙니다**.
+
+## 개발
+
+Windows x64에서 Node.js 24 LTS, npm, Git을 준비합니다. 별도 서버 없이 오버레이와 로컬 복기를 개발할 수 있습니다.
+
+```powershell
+git clone https://github.com/kimmingul/nanum-lol.git
+cd nanum-lol
+npm ci
+npm test
+npm start
+```
+
+- [개발·검증 가이드](docs/development.md) — 실행 환경, 테스트, 경기 중 확인 항목, 문제 해결
+- [아키텍처와 데이터 흐름](docs/architecture.md) — Electron, 게임 데이터, 화면 인식, 저장 구조
+- [Riot 백엔드 운영](docs/backend.md) — Linux 배포, SSH 터널, API, 표본 및 상태 확인
+- [Windows 릴리즈와 GitHub Pages](docs/release.md) — 패키징, 서명, ZIP 검증, 배포
+
+## Riot Games 고지
+
+Nanum LoL is not endorsed by Riot Games and does not reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
