@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src https://ddragon.leagueoflegends.com https://raw.communitydragon.org/latest/game/data/spells/icons2d/">
+  <title>Nanum LoL</title>
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./renderer.js"></script>
+</head>
+<body>
+  <main id="overlay" hidden>
+    <header id="card-header" title="드래그하여 카드 이동">
+      <img id="icon" alt="" width="30" height="30" hidden>
+      <div id="identity"><h1 id="name"></h1><p id="title"></p></div>
+      <button id="reset-positions" class="icon-button" type="button" aria-label="모든 카드 위치 초기화" title="모든 카드 위치 초기화" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2 6M4 5v6h6"/></svg>
+      </button>
+      <button id="toggle" class="icon-button" type="button" aria-label="오버레이 켜기" title="오버레이 켜기" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/><path class="eye-slash" d="m3 3 18 18"/></svg>
+      </button>
+      <button id="fold" class="icon-button" type="button" aria-label="접기" title="접기" aria-controls="details" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <button id="close-card" class="icon-button" type="button" aria-label="카드 숨기기" title="카드 숨기기" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </header>
+    <div id="main-tabs" class="card-tabs" role="group" aria-label="내 챔피언 정보" hidden>
+      <button type="button" data-section="champion" aria-pressed="true">챔피언</button>
+      <button type="button" data-section="runes" aria-pressed="false">룬</button>
+      <button type="button" data-section="spells" aria-pressed="false">주문</button>
+      <button type="button" data-section="opgg" aria-pressed="false">메타 통계</button>
+      <button type="button" data-section="settings" aria-pressed="false">설정</button>
+    </div>
+    <div id="appearance" hidden>
+      <div class="appearance-row">
+        <label for="opacity">불투명도</label>
+        <input id="opacity" type="range" min="0" max="100" step="1">
+        <output id="opacity-value" for="opacity"></output>
+        <div id="background-colors" role="group" aria-label="배경색"></div>
+      </div>
+      <div class="appearance-row">
+        <label for="text-size">글자 크기</label>
+        <input id="text-size" type="range" min="80" max="125" step="5" value="100">
+        <output id="text-size-value" for="text-size">100%</output>
+      </div>
+      <div class="appearance-row">
+        <label for="health-warning">체력 낮음</label>
+        <input id="health-warning" type="range" min="11" max="100" step="1" value="25">
+        <output id="health-warning-value" for="health-warning">25%</output>
+      </div>
+      <div class="appearance-row">
+        <label for="health-critical">체력 위험</label>
+        <input id="health-critical" type="range" min="1" max="24" step="1" value="10">
+        <output id="health-critical-value" for="health-critical">10%</output>
+      </div>
+      <div class="appearance-row">
+        <label><input id="health-pulse" type="checkbox" checked> 체력 경고 움직임</label>
+        <label><input id="beginner-mode" type="checkbox"> 초보 모드</label>
+      </div>
+      <div class="appearance-row">
+        <label for="team-width">팀 현황 폭</label>
+        <input id="team-width" type="range" min="400" max="900" step="5" value="680">
+        <output id="team-width-value" for="team-width">680px</output>
+      </div>
+      <div class="appearance-row">
+        <label for="event-columns">이벤트 단 수</label>
+        <input id="event-columns" type="range" min="1" max="4" step="1" value="2">
+        <output id="event-columns-value" for="event-columns">2단</output>
+      </div>
+      <div class="appearance-row">
+        <label for="event-rows">단별 이벤트 줄 수</label>
+        <input id="event-rows" type="range" min="1" max="6" step="1" value="6">
+        <output id="event-rows-value" for="event-rows">6줄</output>
+      </div>
+      <div class="event-types" role="group" aria-label="표시할 주요 이벤트">
+        <div>표시할 이벤트</div>
+        <div class="appearance-row">
+          <label><input type="checkbox" value="ChampionKill" checked>챔피언 처치</label>
+          <label><input type="checkbox" value="DragonKill" checked>드래곤</label>
+          <label><input type="checkbox" value="BaronKill" checked>바론</label>
+        </div>
+        <div class="appearance-row">
+          <label><input type="checkbox" value="HeraldKill" checked>전령</label>
+          <label><input type="checkbox" value="TurretKilled" checked>포탑</label>
+          <label><input type="checkbox" value="InhibKilled" checked>억제기</label>
+        </div>
+      </div>
+    </div>
+    <div id="card-visibility" role="group" aria-label="카드 표시" hidden></div>
+    <div id="opgg-tabs" class="card-tabs" role="group" aria-label="메타 통계" hidden>
+      <button type="button" data-section="builds" aria-pressed="true">추천 빌드</button>
+      <button type="button" data-section="rates" aria-pressed="false">승률</button>
+      <button type="button" data-section="matchups" aria-pressed="false">상성</button>
+    </div>
+    <div id="build-direction" class="card-tabs" role="group" aria-label="다음 아이템 방향" hidden>
+      <button type="button" data-direction="auto" aria-pressed="true">자동</button>
+      <button type="button" data-direction="damage" aria-pressed="false">딜·관통</button>
+      <button type="button" data-direction="durable" aria-pressed="false">생존</button>
+      <button type="button" data-direction="utility" aria-pressed="false">기동·유틸</button>
+    </div>
+    <div id="opponent-tabs" class="card-tabs" role="group" aria-label="상대 챔피언" hidden></div>
+    <section id="details" hidden>
+      <div id="details-content">
+        <div id="metrics" hidden></div>
+        <dl id="rows" hidden></dl>
+        <p id="empty" hidden>표시할 정보가 없습니다.</p>
+        <p id="source" hidden></p>
+        <p id="sample" hidden></p>
+      </div>
+    </section>
+    <div id="card-tooltip" role="tooltip" hidden></div>
+  </main>
+</body>
+</html>

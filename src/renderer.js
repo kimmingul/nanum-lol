@@ -1,0 +1,720 @@
+const byId = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const main = params.get('card') === 'champion';
+const toggle = byId('toggle');
+const fold = byId('fold');
+const title = params.get('title');
+toggle.hidden = !main;
+toggle.addEventListener('click', () => window.championCard.action('overlay'));
+fold.addEventListener('click', () => window.championCard.action('fold'));
+if (main) {
+  const reset = byId('reset-positions');
+  reset.hidden = false;
+  reset.addEventListener('click', () => window.championCard.action('reset-positions'));
+} else {
+  const close = byId('close-card');
+  close.hidden = false;
+  close.addEventListener('click', () => window.championCard.action('close'));
+}
+byId('card-header').addEventListener('pointerdown', event => {
+  if (event.button === 0 && !event.target.closest('button')) window.championCard.action('drag');
+});
+
+const details = byId('details');
+const detailsContent = byId('details-content');
+const header = byId('card-header');
+const appearance = byId('appearance');
+const visibility = byId('card-visibility');
+const team = params.get('card') === 'team';
+const tooltip = byId('card-tooltip');
+let cardCursor;
+let profileLinks;
+let clickedBonus;
+let hoveredProfile;
+let tooltipText, tooltipDays;
+let profileLeaveTimer, matchDetail;
+
+function profileTooltip(target) {
+  const id = target.dataset.profileHover;
+  if (hoveredProfile?.id !== id) {
+    const request = { id };
+    hoveredProfile = request;
+    setTimeout(async () => {
+      if (hoveredProfile !== request) return;
+      try {
+        request.summary = (await window.championCard.readProfile(id)) || '전적을 조회할 수 없습니다';
+      } catch {
+        request.summary = '전적을 조회할 수 없습니다';
+      }
+      if (hoveredProfile === request) updateTooltip();
+    }, 400);
+  }
+  return hoveredProfile.summary ?? '전적 조회 중…';
+}
+window.championCard.onCardCursor(cursor => {
+  cardCursor = cursor;
+  updateTooltip();
+});
+window.addEventListener('resize', updateTooltip);
+if (team) {
+  details.addEventListener('click', event => {
+    const profile = event.target.closest('[data-profile-id]');
+    if (profile) {
+      window.championCard.openProfile(profile.dataset.profileId);
+      return;
+    }
+    const button = event.target.closest('[data-bonus-id]');
+    if (!button) return;
+    clickedBonus = clickedBonus === button.dataset.bonusId ? undefined : button.dataset.bonusId;
+    cardCursor = { x: event.clientX, y: event.clientY };
+    updateTooltip();
+  });
+}
+
+function updateTooltip() {
+  const underCursor = cardCursor && document.elementFromPoint(cardCursor.x, cardCursor.y);
+  const bonus = underCursor?.closest('[data-bonus-id]');
+  if (bonus?.dataset.bonusId !== clickedBonus) clickedBonus = undefined;
+  const target = clickedBonus ? bonus : underCursor?.closest('[data-hover-name], [data-profile-hover]');
+  if (cardCursor && !tooltip.hidden && tooltipDays?.length) {
+    const insideHistory = tooltip.contains(underCursor);
+    const detail = insideHistory ? underCursor.closest('[data-match-kd]')?.dataset.matchKd : undefined;
+    if (detail && matchDetail.textContent !== detail) matchDetail.textContent = detail;
+    matchDetail.style.visibility = detail ? 'visible' : 'hidden';
+    if (insideHistory) {
+      clearTimeout(profileLeaveTimer);
+      profileLeaveTimer = undefined;
+      return;
+    }
+    if (target?.dataset.profileHover !== hoveredProfile?.id) {
+      profileLeaveTimer ??= setTimeout(() => {
+        profileLeaveTimer = undefined;
+        tooltip.hidden = true;
+        updateTooltip();
+      }, 250);
+      return;
+    }
+  }
+  clearTimeout(profileLeaveTimer);
+  profileLeaveTimer = undefined;
+  if (!target?.dataset.profileHover) hoveredProfile = undefined;
+  if (!target) {
+    tooltip.hidden = true;
+    return;
+  }
+  const profile = target.dataset.profileHover;
+  const result = profile ? profileTooltip(target) : clickedBonus ? target.dataset.bonusDetail : target.dataset.hoverName;
+  const name = profile ? `${profile}\n${result.summary ?? result}` : result;
+  const days = profile ? result.days : undefined;
+  if (tooltipText !== name || tooltipDays !== days) {
+    tooltipText = name;
+    tooltipDays = days;
+    tooltip.textContent = name;
+    tooltip.classList.toggle('profile-history', Boolean(days?.length));
+    for (const [date, records] of days ?? []) {
+      const line = text('div', date, 'profile-history-day');
+      for (const { win, kills, deaths, assists } of records) {
+        const badge = text('span', win ? '승' : '패', win ? 'profile-win' : 'profile-loss');
+        badge.dataset.matchKd = Number.isInteger(kills) && Number.isInteger(deaths)
+          ? `${kills}킬 / ${deaths}데스 / ${Number.isInteger(assists) ? assists : '—'}어시스트`
+          : '킬·데스·어시스트 정보 없음';
+        line.append(badge);
+      }
+      tooltip.append(line);
+    }
+    if (days?.length) {
+      matchDetail = text('div', '킬·데스·어시스트', 'profile-match-detail');
+      matchDetail.style.visibility = 'hidden';
+      tooltip.append(matchDetail);
+    }
+  }
+  tooltip.hidden = false;
+  const rect = target.getBoundingClientRect();
+  const width = tooltip.offsetWidth, height = tooltip.offsetHeight;
+  const left = Math.max(4, Math.min(window.innerWidth - width - 6, rect.left));
+  const preferredTop = rect.top >= height + 7 ? rect.top - height - 5 : rect.bottom + 3;
+  const top = Math.max(4, Math.min(window.innerHeight - height - 6, preferredTop));
+  tooltip.style.left = `${left - 2}px`;
+  tooltip.style.top = `${top - 2}px`;
+}
+const tabs = main ? byId('main-tabs') : null;
+const opggTabs = byId('opgg-tabs');
+const opponentTabs = byId('opponent-tabs');
+const buildDirections = byId('build-direction');
+let buildDirection = 'auto';
+let buildData;
+buildDirections.addEventListener('click', event => {
+  const button = event.target.closest('[data-direction]');
+  if (!button || !buildData) return;
+  buildDirection = button.dataset.direction;
+  renderNextBuild(buildData);
+  queueMicrotask(reportSize);
+});
+let matchupData;
+let selectedOpponent = '';
+opponentTabs.addEventListener('click', event => {
+  const button = event.target.closest('button[data-opponent]');
+  if (!button) return;
+  selectedOpponent = button.dataset.opponent;
+  for (const tab of opponentTabs.children) tab.setAttribute('aria-pressed', String(tab === button));
+  renderMatchupRows();
+  queueMicrotask(reportSize);
+});
+for (const group of [tabs, opggTabs]) group?.addEventListener('click', event => {
+  const button = event.target.closest('button[data-section]');
+  if (button) window.championCard.selectSection(button.dataset.section);
+});
+const visibilityButtons = new Map();
+const visibilityIcons = {
+  team: ['#8fd5ff', 'M4 5h16v14H4zM8 5v14m8-14v14M4 12h16'],
+};
+
+function createVisibilityIcon(id) {
+  const [color, path] = visibilityIcons[id];
+  const ns = 'http://www.w3.org/2000/svg';
+  const icon = document.createElementNS(ns, 'svg');
+  icon.setAttribute('viewBox', '0 0 24 24');
+  icon.setAttribute('aria-hidden', 'true');
+  icon.style.color = color;
+  const outline = document.createElementNS(ns, 'path');
+  outline.setAttribute('d', path);
+  icon.append(outline);
+  return icon;
+}
+if (main) {
+  window.championCard.onVisibility(cards => {
+    for (const { id, title, hidden } of cards) {
+      let button = visibilityButtons.get(id);
+      if (!button) {
+        button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'icon-button';
+        button.append(createVisibilityIcon(id));
+        button.setAttribute('aria-label', `${title} 표시`);
+        button.addEventListener('click', () => window.championCard.toggleVisibility(id));
+        visibilityButtons.set(id, button);
+        visibility.append(button);
+      }
+      button.setAttribute('aria-pressed', String(!hidden));
+      button.title = `${title} · ${hidden ? '숨김' : '표시 중'}`;
+    }
+  });
+}
+const opacity = byId('opacity');
+const opacityValue = byId('opacity-value');
+const textSize = byId('text-size');
+const textSizeValue = byId('text-size-value');
+const warningSlider = byId('health-warning');
+const criticalSlider = byId('health-critical');
+const pulseCheckbox = byId('health-pulse');
+const widthSlider = byId('team-width');
+const eventColumnSlider = byId('event-columns');
+const eventRowSlider = byId('event-rows');
+let eventColumns, eventRows;
+const eventTypeControls = [...document.querySelectorAll('.event-types input')];
+let eventTypes = [];
+let warningPercent, criticalPercent;
+const palette = [
+  ['#0e141d', '기본 남색'], ['#101010', '검정'], ['#293345', '청회색'],
+  ['#2e2144', '보라'], ['#19392f', '초록'], ['#492424', '적갈색'],
+];
+const swatches = new Map();
+if (main) {
+  byId('overlay').classList.add('has-appearance');
+  opacity.addEventListener('input', () => {
+    opacityValue.value = `${opacity.value}%`;
+    window.championCard.setAppearance('opacity', opacity.valueAsNumber);
+  });
+  textSize.addEventListener('input', () => {
+    textSizeValue.value = `${textSize.value}%`;
+    window.championCard.setAppearance('textSize', textSize.valueAsNumber);
+  });
+  for (const [slider, key, unit] of [[warningSlider, 'healthWarning', '%'], [criticalSlider, 'healthCritical', '%'],
+    [eventColumnSlider, 'eventColumns', '단'], [eventRowSlider, 'eventRows', '줄']]) {
+    slider.addEventListener('input', () => {
+      byId(`${slider.id}-value`).value = `${slider.value}${unit}`;
+      window.championCard.setAppearance(key, slider.valueAsNumber);
+    });
+  }
+  pulseCheckbox.addEventListener('change', () => window.championCard.setAppearance('healthPulse', pulseCheckbox.checked));
+  byId('beginner-mode').addEventListener('change', event => window.championCard.setAppearance('beginnerMode', event.target.checked));
+  for (const control of eventTypeControls) control.addEventListener('change', () => {
+    window.championCard.setAppearance('eventTypes', eventTypeControls.filter(input => input.checked).map(input => input.value));
+  });
+  widthSlider.addEventListener('input', () => {
+    byId('team-width-value').value = `${widthSlider.value}px`;
+    window.championCard.setAppearance('teamWidth', widthSlider.valueAsNumber);
+  });
+  for (const [color, name] of palette) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.style.backgroundColor = color;
+    button.title = name;
+    button.setAttribute('aria-label', name);
+    button.addEventListener('click', () => window.championCard.setAppearance('background', color));
+    swatches.set(color, button);
+    byId('background-colors').append(button);
+  }
+}
+
+let beginnerMode = false;
+
+window.championCard.onAppearance(({ opacity: alpha, background, textSize: textPercent, healthWarning, healthCritical, healthPulse, teamWidth,
+  beginnerMode: beginner, eventColumns: columns, eventRows: rows, eventTypes: types }) => {
+  beginnerMode = beginner === true;
+  eventTypes = types;
+  eventColumns = columns;
+  eventRows = rows;
+  warningPercent = healthWarning;
+  criticalPercent = healthCritical;
+  const card = byId('overlay');
+  card.classList.toggle('health-motion-off', !healthPulse);
+  card.style.setProperty('--card-background', background);
+  card.style.setProperty('--card-opacity', `${alpha}%`);
+  card.style.setProperty('--text-scale', textPercent / 100);
+  queueMicrotask(reportSize);
+  if (!main) return;
+  for (const control of eventTypeControls) control.checked = eventTypes.includes(control.value);
+  pulseCheckbox.checked = healthPulse;
+  byId('beginner-mode').checked = beginnerMode;
+  if (!widthSlider.matches(':active')) widthSlider.value = teamWidth;
+  byId('team-width-value').value = `${widthSlider.value}px`;
+  for (const [slider, value, unit] of [[eventColumnSlider, columns, '단'], [eventRowSlider, rows, '줄']]) {
+    if (!slider.matches(':active')) slider.value = value;
+    byId(`${slider.id}-value`).value = `${slider.value}${unit}`;
+  }
+  if (!opacity.matches(':active')) opacity.value = alpha;
+  opacityValue.value = `${opacity.value}%`;
+  if (!textSize.matches(':active')) textSize.value = textPercent;
+  textSizeValue.value = `${textSize.value}%`;
+  warningSlider.min = healthCritical + 1;
+  criticalSlider.max = healthWarning - 1;
+  if (!warningSlider.matches(':active')) warningSlider.value = healthWarning;
+  if (!criticalSlider.matches(':active')) criticalSlider.value = healthCritical;
+  byId('health-warning-value').value = `${warningSlider.value}%`;
+  byId('health-critical-value').value = `${criticalSlider.value}%`;
+  for (const [color, button] of swatches) button.setAttribute('aria-pressed', String(color === background));
+});
+
+const cardElement = byId('overlay');
+let lastSize;
+let lastBonusRegions;
+function reportSize() {
+  if (cardElement.hidden) return;
+  cardElement.classList.add('measure-width');
+  const width = Math.ceil(cardElement.getBoundingClientRect().width + 2);
+  cardElement.classList.remove('measure-width');
+  const chromeHeight = header.offsetHeight + appearance.offsetHeight + visibility.offsetHeight +
+    (tabs?.offsetHeight ?? 0) + opggTabs.offsetHeight + buildDirections.offsetHeight + opponentTabs.offsetHeight + 4;
+  const bodyHeight = detailsContent.offsetHeight;
+  const height = chromeHeight + bodyHeight;
+  const scale = bodyHeight ? Math.min(1, Math.max(0, window.innerHeight - chromeHeight) / bodyHeight) : 1;
+  details.style.transform = scale < 1 ? `scale(${scale})` : '';
+  if (team) {
+    const regions = Array.from(details.querySelectorAll('[data-bonus-id], [data-profile-id]'), button => {
+      const { left, top, right, bottom } = button.getBoundingClientRect();
+      return [left, top, right, bottom].map(Math.round);
+    }).filter(([left, top, right, bottom]) => left < right && top < bottom);
+    const key = JSON.stringify(regions);
+    if (key !== lastBonusRegions) {
+      lastBonusRegions = key;
+      window.championCard.reportTeamClickRegions(regions);
+    }
+  }
+  if (lastSize?.width === width && lastSize?.height === height) return;
+  lastSize = { width, height };
+  window.championCard.reportContentSize(width, height);
+}
+const sizeObserver = new ResizeObserver(reportSize);
+sizeObserver.observe(header);
+sizeObserver.observe(detailsContent);
+window.addEventListener('resize', reportSize);
+
+function text(tag, value, className) {
+  const element = document.createElement(tag);
+  element.textContent = value;
+  if (className) element.className = className;
+  return element;
+}
+
+function setIcon(img, icon) {
+  img.onerror = icon.fallback ? () => { img.onerror = null; img.src = icon.fallback; } : null;
+  img.src = icon.src;
+}
+
+function image(icon, name) {
+  const img = document.createElement('img');
+  img.alt = name;
+  img.className = 'game-icon';
+  setIcon(img, icon);
+  return img;
+}
+
+window.championCard.onCard(({ data, enabled, folded, section, opggSection }) => {
+  byId('overlay').hidden = !data;
+  if (!data) {
+    selectedOpponent = '';
+    return;
+  }
+  queueMicrotask(reportSize);
+  toggle.title = enabled ? '오버레이 끄기' : '오버레이 켜기';
+  toggle.setAttribute('aria-label', toggle.title);
+  toggle.setAttribute('aria-pressed', String(enabled));
+  fold.title = folded ? '펼치기' : '접기';
+  fold.setAttribute('aria-label', fold.title);
+  fold.setAttribute('aria-expanded', String(!folded));
+  const settings = main && section === 'settings';
+  details.hidden = folded || settings;
+  if (tabs) {
+    tabs.hidden = folded;
+    for (const tab of tabs.children) tab.setAttribute('aria-pressed', String(tab.dataset.section === section));
+  }
+  appearance.hidden = !settings || folded;
+  visibility.hidden = !settings || folded;
+  const showOpgg = main && section === 'opgg';
+  opggTabs.hidden = !showOpgg || folded;
+  for (const tab of opggTabs.children) tab.setAttribute('aria-pressed', String(tab.dataset.section === opggSection));
+  opponentTabs.hidden = !showOpgg || folded || opggSection !== 'matchups' || !data.matchups?.opponents?.length;
+  buildDirections.hidden = !showOpgg || folded || opggSection !== 'builds' || !data.nextItems;
+
+  byId('name').textContent = main ? data.name : title;
+  if (main) {
+    const icon = byId('icon');
+    if (icon.dataset.asset !== data.icon.src) {
+      icon.dataset.asset = data.icon.src;
+      setIcon(icon, data.icon);
+    }
+    icon.hidden = false;
+    byId('title').textContent = data.title;
+    if (showOpgg) renderOpgg(data, opggSection);
+    else if (!settings) {
+      const entries = data[section === 'champion' ? 'skills' : section] ?? [];
+      renderDetails(section === 'champion' && beginnerMode ? [
+        { section: '이번 판 연습 목표', name: `${data.name} · ${data.practiceGoal}` },
+        ...entries,
+      ] : entries);
+    }
+    return;
+  }
+  if (team) {
+    renderTeam(data);
+    return;
+  }
+  renderDetails(data);
+});
+
+function renderOpgg(data, section) {
+  if (section === 'builds' && data.nextItems) {
+    buildData = data;
+    renderNextBuild(data);
+    return;
+  }
+  buildData = undefined;
+    if (section === 'matchups' && data.matchups) {
+      matchupData = data.matchups;
+      const opponents = matchupData.opponents ?? [];
+      if (!opponents.some(opponent => opponent.id === selectedOpponent)) selectedOpponent = '';
+      opponentTabs.replaceChildren(...[{ id: '', name: '전체' }, ...opponents].map(({ id, name, icon }) => {
+        const button = text('button', icon ? '' : name);
+        button.type = 'button';
+        button.title = name;
+        button.dataset.opponent = id;
+        button.setAttribute('aria-label', name);
+        button.setAttribute('aria-pressed', String(id === selectedOpponent));
+        if (icon) button.append(image(icon, name));
+        return button;
+      }));
+      renderMatchupRows();
+      return;
+    }
+    renderDetails(data[section] ?? { source: 'Riot 경기 표본', empty: '메타 통계를 불러오는 중…' });
+}
+
+function renderNextBuild(data) {
+  for (const button of buildDirections.children) button.setAttribute('aria-pressed', String(button.dataset.direction === buildDirection));
+  const { rowsByDirection, focus } = data.nextItems;
+  const section = buildDirection === 'auto' ? `다음 아이템 · 자동: ${focus}` : '다음 아이템';
+  const next = rowsByDirection[buildDirection] ?? [];
+  const rows = next.length ? [{ ...next[0], section }, ...next.slice(1)] : [{ section, name: '이 방향의 구매 후보가 없습니다.' }];
+  const original = data.builds?.rows ?? [];
+  if (original.length) rows.push({ ...original[0], section: 'Riot 경기 표본 · 빌드 조합' }, ...original.slice(1));
+  else if (data.builds?.empty) rows.push({ section: 'Riot 경기 표본', name: data.builds.empty });
+  renderDetails({ ...data.builds, rows });
+}
+
+function renderMatchupRows() {
+  const { rows } = matchupData;
+  const opponentIds = new Set((matchupData.opponents ?? []).map(opponent => opponent.id));
+  const visible = selectedOpponent ? rows.filter(row => row.id === selectedOpponent) :
+    ['weak', 'strong', 'unranked'].flatMap(tone => rows.filter(row => row.tone === tone)
+      .filter((row, index) => index < 3 || opponentIds.has(row.id)));
+  renderDetails({
+    ...matchupData,
+    rows: visible.map(row => opponentIds.has(row.id) ? { ...row, currentOpponent: true } : row),
+    empty: selectedOpponent ? '이 상대의 같은 포지션 표본이 없습니다.' : matchupData.empty,
+  });
+}
+
+const objectives = [
+  ['DragonKill', '용', 'M2 3l4 2 2-3 2 3 4-2-2 6-4 4-4-4z'],
+  ['HeraldKill', '전령', 'M1 8q7-10 14 0Q8 18 1 8z M8 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z'],
+  ['BaronKill', '바론', 'M2 4l3 3 3-5 3 5 3-3-2 9H4z'],
+  ['TurretKilled', '포탑', 'M3 2h2v2h2V2h2v2h2V2h2v5l-2 2v5H5V9L3 7z'],
+];
+const dragons = { Air: '바람', Earth: '대지', Fire: '화염', Water: '바다', Hextech: '마법공학', Chemtech: '화학공학', Elder: '장로' };
+
+const objectiveGlossary = {
+  DragonKill: '용: 처치하면 팀에 강화 효과를 줍니다.',
+  HeraldKill: '전령: 소환해 상대 포탑을 공격하는 데 활용할 수 있습니다.',
+  BaronKill: '바론: 처치하면 미니언을 강화해 라인을 밀 수 있습니다.',
+  TurretKilled: '포탑: 파괴하면 상대 기지로 가는 길이 열립니다.',
+};
+
+function teamHeader(side, totals) {
+  const header = text('div', side === 'ally' ? '아군' : '적군', `section ${side}-team team-summary`);
+  if (!totals) return header;
+  header.append(text('strong', `${totals.kills}K/${totals.deaths}D`));
+  const descriptions = [];
+  for (const [type, label, shape] of objectives) {
+    const events = totals.objectives.filter(event => event.type === type);
+    const badge = text('span', '', `objective${events.length ? '' : ' objective-zero'}${type === 'TurretKilled' ? ' objective-tower' : ''}`);
+    const ns = 'http://www.w3.org/2000/svg';
+    const icon = document.createElementNS(ns, 'svg');
+    icon.setAttribute('viewBox', '0 0 16 16');
+    icon.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', shape);
+    path.setAttribute('fill-rule', 'evenodd');
+    icon.append(path);
+    badge.append(icon, String(events.length));
+    const details = events.map(({ seconds, dragon }) => {
+      const time = `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+      return dragon ? `${time} · ${dragons[dragon] ?? dragon} 용` : time;
+    });
+    const regular = type === 'DragonKill' ? events.filter(event => event.dragon !== 'Elder').length : 0;
+    const count = type === 'DragonKill' ? `일반 용 ${regular} · 장로 용 ${events.length - regular}` : `${label} ${events.length}`;
+    descriptions.push(count);
+    badge.dataset.hoverName = [count, ...(beginnerMode ? [objectiveGlossary[type]] : []), ...details].join('\n');
+    badge.setAttribute('aria-label', count);
+    header.append(badge);
+  }
+  header.dataset.hoverName = descriptions.join(' · ');
+  return header;
+}
+
+function renderTeam({ allies, opponents, seconds, events, teamSummary, profileLinks: links }) {
+  profileLinks = links;
+  const grid = byId('rows');
+  grid.classList.add('team-grid');
+  const content = document.createDocumentFragment();
+  content.append(teamHeader('ally', teamSummary?.ally), teamHeader('enemy', teamSummary?.enemy));
+  for (let order = 0; order <= 5; order++) {
+    const left = allies.filter(row => row.order === order);
+    const right = opponents.filter(row => row.order === order);
+    for (let i = 0; i < Math.max(left.length, right.length); i++) {
+      content.append(left[i] ? infoRow(left[i], seconds, `ally:${order}:${i}`) : text('div', '—', 'team-slot'),
+        right[i] ? infoRow(right[i], seconds, `enemy:${order}:${i}`) : text('div', '—', 'team-slot'));
+    }
+  }
+  const visibleEvents = events?.filter(event => eventTypes.includes(event.type)) ?? [];
+  if (visibleEvents.length) {
+    const feed = text('div', '', 'match-events');
+    feed.append(text('strong', '최근 주요 이벤트'));
+    const columns = text('div', '', 'event-columns');
+    columns.style.setProperty('--event-columns', eventColumns);
+    for (let i = 0; i < eventColumns && i * eventRows < visibleEvents.length; i++) {
+      const column = document.createElement('div');
+      for (const event of visibleEvents.slice(i * eventRows, (i + 1) * eventRows)) {
+        const time = `${Math.floor(event.seconds / 60)}:${String(Math.floor(event.seconds % 60)).padStart(2, '0')}`;
+        const side = event.side === 'enemy' ? '적군' : event.side === 'ally' ? '아군' : '팀 미확인';
+        column.append(text('div', `${time} · ${side} · ${event.label}`, `event-${event.side ?? 'unknown'}`));
+      }
+      columns.append(column);
+    }
+    feed.append(columns);
+    content.append(feed);
+  }
+  grid.replaceChildren(content);
+  grid.hidden = false;
+  updateRespawns();
+  updateTooltip();
+}
+
+function renderDetails(data) {
+  const entries = Array.isArray(data) ? data : data.rows ?? [];
+  const metrics = data.metrics ?? [];
+  byId('metrics').hidden = metrics.length === 0;
+  byId('metrics').replaceChildren(...metrics.map(([label, value]) => {
+    const cell = document.createElement('div');
+    cell.append(text('span', label), text('strong', value));
+    return cell;
+  }));
+  for (const id of ['source', 'sample']) {
+    byId(id).hidden = !data[id];
+    byId(id).textContent = data[id] ?? '';
+  }
+  byId('empty').textContent = data.empty ?? '표시할 정보가 없습니다.';
+  byId('empty').hidden = entries.length > 0 || metrics.length > 0;
+  const rows = document.createDocumentFragment();
+  for (const entry of entries) {
+    if (entry.section) rows.append(text('div', entry.section, `section ${entry.tone}`));
+    rows.append(infoRow(entry));
+  }
+  byId('rows').replaceChildren(rows);
+  byId('rows').hidden = entries.length === 0;
+  updateTooltip();
+}
+
+function updateRespawns() {
+  const now = Date.now();
+  for (const element of document.querySelectorAll('[data-respawn]')) {
+    const seconds = Math.ceil((Number(element.dataset.respawn) - now) / 1000);
+    const status = seconds > 0 ? ` · 부활 ${seconds}초` : ' · 부활 확인 중';
+    if (element.textContent !== status) element.textContent = status;
+  }
+}
+if (team) setInterval(updateRespawns, 250);
+
+function appendStats(target, values) {
+  for (const [name, value, bonus] of values) {
+    const metric = text('span', `${name} `, value === 0 || value === '0' ? 'zero-stat' : undefined);
+    metric.append(text('strong', value));
+    if (bonus !== undefined) {
+      const itemBonus = text('span', ` (${bonus})`, bonus === '0' ? 'own-bonus zero-stat' : 'own-bonus');
+      itemBonus.setAttribute('aria-label', `아이템 고정 보너스 ${bonus}`);
+      metric.append(itemBonus);
+    }
+    target.append(metric);
+  }
+}
+
+function infoRow(entry, seconds, bonusId) {
+  const row = document.createElement('div');
+  row.className = `info-row ${entry.tone ?? ''}${entry.self ? ' self' : ''}`;
+  if (entry.currentOpponent) row.classList.add('current-opponent');
+  const warning = entry.tone !== 'dead' && Number.isInteger(entry.health)
+    ? entry.health <= criticalPercent ? 'critical-health' : entry.health <= warningPercent ? 'low-health' : '' : '';
+  if (warning) row.classList.add(warning);
+  if (entry.tone !== 'dead' && entry.pulseTier && Number.isInteger(entry.health)) {
+    const critical = entry.pulseTier === 2;
+    const fraction = critical ? entry.health / criticalPercent : (entry.health - criticalPercent) / (warningPercent - criticalPercent);
+    const period = (critical ? 800 : 1200) + (critical ? 400 : 600) * Math.max(0, Math.min(1, fraction));
+    row.classList.add('health-pulse', critical ? 'pulse-critical' : 'pulse-low');
+    row.style.setProperty('--pulse-period', `${period}ms`);
+    row.style.setProperty('--pulse-delay', `${-(Date.now() % period)}ms`);
+  }
+  if (entry.icon) {
+    const icon = image(entry.icon, entry.name);
+    if (entry.effect) icon.dataset.hoverName = `${entry.name}\n${entry.effect}`;
+    row.append(icon);
+  }
+  const label = document.createElement('div');
+  label.className = 'label';
+  const title = entry.key ? `${entry.key} · ${entry.name}` : entry.name;
+  const heading = document.createElement('dt');
+  const name = text('span', title, 'row-name');
+  if (entry.effect) name.dataset.hoverName = `${entry.name}\n${entry.effect}`;
+  if (entry.currentOpponent) name.append(text('span', '이번 경기', 'current-opponent-badge'));
+  if (entry.self) name.prepend(text('strong', '나', 'self-badge'));
+  heading.append(name);
+  if (Number.isInteger(entry.health)) {
+    const marker = warning === 'critical-health' ? ' 위험' : warning ? ' 낮음' : '';
+    const health = text('span', `${entry.health}%${marker}`, 'row-health');
+    health.setAttribute('aria-label', `화면 체력 약 ${entry.health}%${marker}`);
+    heading.append(health);
+  }
+  label.append(heading);
+  if (entry.bot) {
+    label.append(text('dd', '봇', 'player-profile'));
+  } else if (typeof entry.playerId === 'string' && /^[^#\r\n]+#[^#\s]+$/.test(entry.playerId)) {
+    name.dataset.profileHover = entry.playerId;
+    const portrait = row.querySelector(':scope > img');
+    if (portrait) portrait.dataset.profileHover = entry.playerId;
+    const identity = text('dd', '', 'player-profile');
+    if (profileLinks) {
+      const button = text('button', entry.playerId, 'profile-link');
+      button.type = 'button';
+      button.dataset.profileId = entry.playerId;
+      button.setAttribute('aria-label', `${entry.playerId} Riot 프로필 보기`);
+      identity.append(button);
+    } else {
+      identity.textContent = entry.playerId;
+    }
+    label.append(identity);
+  }
+  const descriptionText = (beginnerMode && entry.beginnerDescription) || entry.description;
+  if (descriptionText) {
+    const resource = entry.resource;
+    const resourceText = resource && entry.tone !== 'dead'
+      ? ` · ${resource.name} ${Math.round(resource.value)}/${Math.round(resource.max)}` : '';
+    const description = text('dd', descriptionText + resourceText, 'row-status');
+    if (Number.isFinite(entry.respawnAt)) {
+      const countdown = document.createElement('span');
+      countdown.dataset.respawn = entry.respawnAt;
+      description.append(countdown);
+    }
+    label.append(description);
+  }
+  if (entry.combatStats) {
+    const stats = document.createElement('dd');
+    stats.className = 'combat-stats';
+    if (entry.extraStats?.length) stats.dataset.hoverName = entry.extraStats.join('\n');
+    appendStats(stats, entry.combatStats);
+    label.append(stats);
+  }
+  if (entry.itemBonuses) {
+    const bonuses = document.createElement('dd');
+    const button = text('button', '', 'item-bonuses combat-stats');
+    appendStats(button, entry.itemBonuses.summary);
+    button.type = 'button';
+    button.dataset.bonusId = bonusId;
+    button.dataset.bonusDetail = ['아이템 보너스 · 고정 능력치',
+      entry.itemBonuses.summary.map(([name, value]) => `${name} ${value}`).join(' · '),
+      ...entry.itemBonuses.details].join('\n');
+    bonuses.append(button);
+    label.append(bonuses);
+  }
+  if (entry.picks?.length || entry.inventory?.length) {
+    const group = document.createElement('dd');
+    group.className = team ? 'picks loadout' : 'picks';
+    const names = [];
+    for (const pick of entry.picks ?? []) {
+      const icon = pick.icon ? image(pick.icon, pick.name) : text('span', pick.name, 'chip');
+      if (pick.coolingDown) icon.classList.add('cooling-down');
+      const hoverName = pick.coolingDown ? `${pick.name} · 재사용 대기 중` : pick.name;
+      if (pick.effect || team) icon.dataset.hoverName = pick.effect ? `${hoverName}\n${pick.effect}` : hoverName;
+      group.append(icon);
+      names.push(pick.name);
+    }
+    for (const [index, item] of (entry.inventory ?? []).entries()) {
+      const name = item.key ? `${item.name} ${item.key}` : item.name;
+      const icon = image(item.icon, name);
+      icon.dataset.hoverName = item.effect ? `${name}\n${item.effect}` : name;
+      if (index === 0 && entry.picks?.length) icon.classList.add('first-item');
+      group.append(icon);
+      names.push(name);
+    }
+    group.setAttribute('aria-label', names.join(', '));
+    label.append(group);
+  }
+  row.append(label);
+  if (entry.value) {
+    const stat = document.createElement('dd');
+    stat.className = 'stat';
+    stat.append(text('strong', entry.value), text('span', entry.note));
+    if (entry.scores) {
+      const { cs, vision } = entry.scores;
+      const fields = [];
+      if (Number.isFinite(cs)) {
+        if (beginnerMode) fields.push('CS: 처치한 미니언·몬스터 수. 라인에서는 막타 연습을 확인하는 지표입니다.');
+        fields.push(`CS ${cs}`);
+        if (Number.isFinite(seconds) && seconds > 0) fields.push(`CS/분 ${(cs * 60 / seconds).toFixed(1)}`);
+      }
+      if (Number.isFinite(vision)) fields.push(`시야 점수 ${Number(vision.toFixed(1))}`);
+      if (beginnerMode && entry.note === 'K/D/A') fields.push('K/D/A: 킬 / 데스 / 어시스트');
+      if (fields.length) stat.dataset.hoverName = fields.join('\n');
+    }
+    row.append(stat);
+  }
+  return row;
+}

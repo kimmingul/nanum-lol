@@ -1,0 +1,24 @@
+[Unit]
+Description=Champion Card private Riot API and meta collector
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+StateDirectory=champion-card-api
+StateDirectoryMode=0700
+EnvironmentFile=/etc/champion-card-api/riot.env
+Environment=TZ=Asia/Seoul
+ExecStart=/opt/champion-card-node/bin/node /opt/champion-card-api/server/main.cjs
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+MemoryMax=512M
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
