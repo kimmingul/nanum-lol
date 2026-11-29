@@ -2,7 +2,7 @@ const axios = require('axios');
 const { spawn } = require('node:child_process');
 const { readFileSync } = require('node:fs');
 const { homedir } = require('node:os');
-const { join } = require('node:path');
+const { dirname, join } = require('node:path');
 
 const port = 18787;
 const local = axios.create({ baseURL: `http://127.0.0.1:${port}`, proxy: false, timeout: 35_000, maxRedirects: 0 });
@@ -10,14 +10,17 @@ const teamRoles = ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY'];
 const shortRoles = { top: 'TOP', jungle: 'JUNGLE', mid: 'MIDDLE', adc: 'BOTTOM', support: 'UTILITY' };
 const roleNames = { TOP: '탑', JUNGLE: '정글', MIDDLE: '미드', BOTTOM: '원딜', UTILITY: '서포터' };
 const metaCache = new Map();
-let host, child, ready, retryAt = 0;
+let host, token, child, ready, retryAt = 0;
 
 function configureBackend(path) {
   try {
     const { sshHost } = JSON.parse(readFileSync(path, 'utf8'));
-    if (typeof sshHost !== 'string' || !/^[a-z][a-z0-9_-]*@[a-z0-9][a-z0-9.-]*$/i.test(sshHost)) {
+    if (typeof sshHost !== 'string' || !/^nanum-lol-tunnel@[a-z0-9][a-z0-9.-]*$/i.test(sshHost)) {
       throw new Error('Invalid sshHost');
     }
+    const credential = readFileSync(join(dirname(path), 'backend-token'), 'utf8').trim();
+    if (!/^[a-f0-9]{64}$/.test(credential)) throw new Error('Invalid backend credential');
+    token = credential;
     host = sshHost;
     void request('/health').then(data => {
       if (data.status === 'ok') console.info('Connected to Oracle backend through SSH');
@@ -30,7 +33,8 @@ function configureBackend(path) {
 function tunnel() {
   if (!host || Date.now() < retryAt) throw new Error('Private backend unavailable');
   if (ready) return ready;
-  const proc = spawn('ssh', ['-F', 'none', '-v', '-N', '-i', join(homedir(), '.ssh', 'champion-card-oci'),
+  const ssh = join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'OpenSSH', 'ssh.exe');
+  const proc = spawn(ssh, ['-F', 'none', '-v', '-N', '-i', join(homedir(), '.ssh', 'nanum-lol-tunnel'),
     '-o', 'IdentitiesOnly=yes', '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes', '-o', 'ExitOnForwardFailure=yes',
     '-o', 'ConnectTimeout=6', '-o', 'ServerAliveInterval=20', '-o', 'ServerAliveCountMax=2',
     '-L', `127.0.0.1:${port}:127.0.0.1:8787`, host], { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
@@ -64,7 +68,8 @@ function tunnel() {
 async function request(path, params, signal) {
   await tunnel();
   signal?.throwIfAborted();
-  const { data } = await local.get(path, { params, signal, timeout: path === '/v1/profile' ? 35_000 : 3500 });
+  const { data } = await local.get(path, { params, signal, headers: { Authorization: `Bearer ${token}` },
+    timeout: path === '/v1/profile' ? 35_000 : 3500 });
   return data;
 }
 

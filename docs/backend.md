@@ -9,6 +9,7 @@
 1. Node.js 24 LTS를 설치합니다. 저장소의 systemd 유닛은 Node 실행 경로를 `/opt/champion-card-node/bin/node`로 가정합니다. 다른 경로라면 유닛의 `ExecStart`를 맞춥니다.
 2. `server/main.cjs`, `server/meta.cjs`, `src/riot-api.cjs`, `src/player-profile.cjs`를 디렉터리 구조를 유지해 `/opt/champion-card-api/`에 배치하고 root만 수정할 수 있게 합니다.
 3. `/etc/champion-card-api/riot.env`를 **root 소유, 권한 `600`**으로 만든 뒤 `RIOT_API_KEY=`에 키를 넣습니다. 설정 파일이나 비밀 값은 GitHub·채팅·릴리즈에 올리지 않습니다.
+   별도 `tunnel.env`에 32바이트 랜덤 토큰을 64자리 소문자 hex로 생성해 `NANUM_TUNNEL_TOKEN=`으로 설정합니다. 이 파일도 root 소유 `600`으로 보호합니다.
 4. `server/champion-card-api.service`를 `/etc/systemd/system/`에 설치한 후 아래 명령으로 초기화합니다.
 
 ```sh
@@ -16,7 +17,7 @@ sudo systemd-analyze verify /etc/systemd/system/champion-card-api.service
 sudo systemctl daemon-reload
 sudo systemctl enable --now champion-card-api.service
 sudo systemctl is-active champion-card-api.service
-curl -fsS http://127.0.0.1:8787/health
+sudo sh -c '. /etc/champion-card-api/tunnel.env; printf "Authorization: Bearer %s\n" "$NANUM_TUNNEL_TOKEN" | curl -fsS -H @- http://127.0.0.1:8787/health'
 sudo journalctl -u champion-card-api.service -n 30 --no-pager
 ```
 
@@ -24,15 +25,17 @@ sudo journalctl -u champion-card-api.service -n 30 --no-pager
 
 ## Windows 개발 연결
 
-1. 본인이 관리하는 VM에 SSH로 로그인할 수 있어야 합니다. Windows OpenSSH의 `known_hosts`에 확인한 서버 호스트 키가 있어야 합니다.
-2. 현재 앱은 `%USERPROFILE%/.ssh/champion-card-oci`의 SSH 개인키를 사용합니다. 키는 본인 PC에만 둡니다.
-3. `%APPDATA%/Champion Card/backend.json`을 만들고 **본인 VM 주소로** 아래 예시를 바꿉니다.
+1. 관리자 계정과 분리한 `nanum-lol-tunnel` SSH 계정을 만듭니다. 키에는 `restrict,port-forwarding,permitopen="127.0.0.1:8787"`을 적용하고, `sshd`의 사용자별 정책에도 `MaxSessions 0`, `AllowTcpForwarding local`, `PermitOpen 127.0.0.1:8787`, `PermitListen none`을 설정합니다. 셸·SFTP·역방향 전달·다른 대상 전달은 허용하지 않습니다.
+2. Windows OpenSSH의 `known_hosts`에 확인한 호스트 키가 있어야 합니다. 앱에는 `%USERPROFILE%/.ssh/nanum-lol-tunnel` 전용 개인키만 설치합니다. 관리자 키는 앱 설정에 사용하지 않습니다.
+3. `%APPDATA%/Champion Card/backend.json`의 예시 주소를 본인 VM으로 바꾸고, 같은 폴더의 `backend-token`에 서버 토큰 값만 별도로 저장합니다. 이 파일은 사용자 계정에서만 읽을 수 있게 관리합니다.
 
 ```json
-{"sshHost":"ubuntu@overlay.example.org"}
+{"sshHost":"nanum-lol-tunnel@overlay.example.org"}
 ```
 
 4. 앱을 재시작합니다. 개발 실행 로그에서 `Connected to Oracle backend through SSH`를 확인합니다. 앱이 로컬 `127.0.0.1:18787`에서 서버 `127.0.0.1:8787`로 터널을 열므로 같은 포트를 다른 프로세스가 점유하면 연결되지 않습니다.
+
+직접 API를 확인할 때 토큰 없는 요청은 `401`이어야 합니다. 동시에 올바른 토큰의 SSH 전달 요청은 `200`이고, 서버에서 `ss -lnt`로 API가 `127.0.0.1:8787`에만 바인딩되어 있는지 확인합니다. 같은 Windows 계정에서 토큰 파일에 접근할 수 있는 프로그램까지 차단하지는 않습니다.
 
 ## API 계약
 

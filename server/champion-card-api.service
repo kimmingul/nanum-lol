@@ -9,6 +9,7 @@ DynamicUser=yes
 StateDirectory=champion-card-api
 StateDirectoryMode=0700
 EnvironmentFile=/etc/champion-card-api/riot.env
+EnvironmentFile=/etc/champion-card-api/tunnel.env
 Environment=TZ=Asia/Seoul
 ExecStart=/opt/champion-card-node/bin/node /opt/champion-card-api/server/main.cjs
 Restart=on-failure

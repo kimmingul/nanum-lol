@@ -1,12 +1,16 @@
 const { spawn } = require('node:child_process');
+const { readFileSync } = require('node:fs');
 const axios = require('axios');
 const { nativeImage } = require('electron');
 const { join } = require('node:path');
 const { createInterface } = require('node:readline');
 
 function visibleHealthWorker() {
-  const child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File',
-    join(__dirname, 'visible-health.ps1')], { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
+  const shell = join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  const bootstrap = "$ErrorActionPreference='Stop'; & ([ScriptBlock]::Create([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([Console]::ReadLine()))))";
+  const source = readFileSync(join(__dirname, 'visible-health.ps1')).toString('base64');
+  const child = spawn(shell, ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(bootstrap, 'utf16le').toString('base64')],
+    { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
   const lines = createInterface({ input: child.stdout });
   let ready = false, pending, started = 0;
   let roster = '', portraits, portraitsSent = false;
@@ -50,6 +54,7 @@ function visibleHealthWorker() {
   child.on('error', error => console.warn('Screen health unavailable:', error.message));
   child.stdin.on('error', () => { ready = false; });
   child.on('exit', () => { ready = false; pending = undefined; });
+  child.stdin.write(`${source}\n`);
   return {
     sample(rect, card, receive) {
       if (!ready || pending) return;

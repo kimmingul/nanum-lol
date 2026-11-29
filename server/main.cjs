@@ -1,10 +1,14 @@
 const { createServer } = require('node:http');
 const { join } = require('node:path');
+const { timingSafeEqual } = require('node:crypto');
 const { createProfileLookup } = require('../src/player-profile.cjs');
 const { openMeta, roles, intervalMs } = require('./meta.cjs');
 
 const key = process.env.RIOT_API_KEY?.trim();
 if (!key) throw new Error('RIOT_API_KEY is required');
+const token = process.env.NANUM_TUNNEL_TOKEN;
+if (!/^[a-f0-9]{64}$/.test(token ?? '')) throw new Error('NANUM_TUNNEL_TOKEN is required');
+const expectedAuthorization = Buffer.from(`Bearer ${token}`);
 const lookup = createProfileLookup('kr', key);
 const meta = openMeta(join(process.env.STATE_DIRECTORY ?? '.', 'meta.sqlite'), key);
 let collection = { status: 'waiting' };
@@ -30,6 +34,10 @@ function positiveId(value) {
 }
 const server = createServer(async (req, res) => {
   try {
+    const authorization = Buffer.from(req.headers.authorization ?? '');
+    if (authorization.length !== expectedAuthorization.length || !timingSafeEqual(authorization, expectedAuthorization)) {
+      return json(res, 401, { error: 'Unauthorized' });
+    }
     if (req.method !== 'GET') return json(res, 405, { error: 'Method not allowed' });
     const { pathname, searchParams: query } = new URL(req.url, 'http://127.0.0.1');
     if (pathname === '/health') return json(res, 200, { status: 'ok', region: 'KR', collection });

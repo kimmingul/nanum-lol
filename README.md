@@ -2,7 +2,7 @@
 
 **경기 중엔 한눈에, 경기 후엔 한 줄로.** 나눔스페이스의 리그 오브 레전드 전용 비공식 Windows 오버레이입니다. 게임 설정이나 아이템을 자동으로 변경하지 않습니다.
 
-[Windows x64 다운로드](https://github.com/kimmingul/nanum-lol/releases/tag/v0.1.0) · [프로젝트 소개](https://kimmingul.github.io/nanum-lol/) · [문제 신고](https://github.com/kimmingul/nanum-lol/issues)
+[Windows x64 다운로드](https://github.com/kimmingul/nanum-lol/releases/latest) · [프로젝트 소개](https://kimmingul.github.io/nanum-lol/) · [문제 신고](https://github.com/kimmingul/nanum-lol/issues)
 
 ## 실제 화면
 
@@ -12,7 +12,7 @@
 
 ## 시작하기
 
-1. 릴리즈의 `Nanum-LoL-0.1.0-win-x64.zip`을 내려받아 **폴더 전체를 압축 해제**하고 `NanumLoL.exe`를 실행합니다. 설치 프로그램이 아니며 실행 파일과 동봉 파일을 함께 두어야 합니다.
+1. 릴리즈의 `Nanum-LoL-*-win-x64-setup.exe`를 내려받아 설치합니다. 설치에는 관리자 승인이 필요하고, 설치 후에는 시작 메뉴의 **Nanum LoL**을 일반 사용자로 실행합니다.
 2. Windows 알림 영역에서 Nanum LoL 아이콘을 확인합니다. LoL의 화면 모드를 **테두리 없음**으로 설정하고 경기나 연습 모드에 들어갑니다.
 3. 오버레이가 꺼져 있으면 트레이 메뉴나 메인 카드에서 켭니다. 기본 위치는 챔피언 카드가 왼쪽 위, 팀 현황이 오른쪽 위입니다. 카드 제목 부분을 끌어 이동하거나 메인 카드의 ↶로 위치를 초기화할 수 있습니다.
 4. **설정 → 초보 모드**를 켜면 연습 목표·용어 풀이·쉬운 아이템 추천 이유가 표시됩니다. 기록된 경기가 끝나면 한 줄 복기가 열립니다. 트레이의 **내 경기 복기**에서 다시 볼 수 있습니다.
@@ -42,7 +42,7 @@ npm start
 - [개발·검증 가이드](docs/development.md) — 실행 환경, 테스트, 경기 중 확인 항목, 문제 해결
 - [아키텍처와 데이터 흐름](docs/architecture.md) — Electron, 게임 데이터, 화면 인식, 저장 구조
 - [Riot 백엔드 운영](docs/backend.md) — Linux 배포, SSH 터널, API, 표본 및 상태 확인
-- [Windows 릴리즈와 GitHub Pages](docs/release.md) — 패키징, 서명, ZIP 검증, 배포
+- [Windows 릴리즈와 GitHub Pages](docs/release.md) — 패키징, 파일 무결성, 설치 프로그램 서명 및 배포
 
 ## Riot Games 고지
 

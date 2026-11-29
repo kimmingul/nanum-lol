@@ -1,4 +1,5 @@
 const { app, dialog, Menu, Tray } = require('electron');
+if (app.isPackaged) require('./native-integrity.cjs').verifyPackagedNative(process.resourcesPath);
 const { join } = require('node:path');
 const { createCardWindows } = require('./card-windows.cjs');
 const { foregroundGame } = require('./foreground.cjs');

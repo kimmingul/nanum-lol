@@ -4,29 +4,25 @@
 
 ## 버전과 패키징
 
-1. `package.json`과 `package-lock.json`의 프로젝트 버전을 함께 갱신합니다. `0.1`의 패키지 버전과 GitHub 태그는 각각 `0.1.0`, `v0.1.0`입니다.
+1. `package.json`과 `package-lock.json`의 버전을 함께 갱신합니다. 패키지 버전은 `0.1.1`, 태그는 `v0.1.1`처럼 표기합니다.
 2. Windows x64에서 `npm ci` → `npm test` → `npm run package:win`을 실행합니다. 생성 경로는 `dist/NanumLoL-win32-x64/`입니다.
-3. 패키지에 `.env`, SSH 키, `backend.json`, 서버 상태 DB, Git 저장소가 없는지 확인합니다. Riot API가 없어도 오버레이·초보 모드·로컬 복기가 실행되는지 살펴봅니다.
+3. `app.asar`를 만들고 내장 무결성 검사·ASAR 전용 로딩을 켭니다. Koffi 네이티브 파일은 앱이 로드 전 SHA-256을 검사하며, 화면 인식 스크립트는 ASAR 내부에서 읽습니다. `.env` 계열, SSH 키, `backend.json`, `backend-token`, 서버 DB가 포함되지 않았는지 확인합니다.
 
 ## 회사 인증서로 코드 서명
 
-Windows SDK의 SignTool과 승인된 코드 서명 인증서/하드웨어 토큰이 필요합니다. 인증서 지문은 로컬 인증서 저장소에서 확인하며, PIN은 네이티브 토큰 창에서만 입력합니다. 아래 예시의 변수와 타임스탬프 URL은 사용하는 인증서 환경에 맞춥니다.
+Windows SDK의 SignTool, NSIS `makensis.exe`, 회사 코드 서명 인증서가 필요합니다. PIN은 Windows 하드웨어 토큰 창에만 입력합니다.
 
 ```powershell
-$exe = 'dist/NanumLoL-win32-x64/NanumLoL.exe'
-& $SignTool sign /sha1 $CertificateThumbprint /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /d 'Nanum LoL' $exe
-if ($LASTEXITCODE -ne 0) { throw 'Signing failed' }
-& $SignTool verify /pa /tw /v $exe
-if ($LASTEXITCODE -ne 0) { throw 'Verification failed' }
+.\scripts\sign-installer.ps1 -SignTool $SignTool -MakeNsis $MakeNsis -CertificateThumbprint $CertificateThumbprint
 ```
 
-서명한 실행 파일의 버전과 서명자, 신뢰 체인 및 타임스탬프를 확인합니다. 검증 후 실행 파일을 다시 수정하지 않습니다.
+스크립트는 **앱 서명·검증 → 설치 프로그램 생성 → 설치 프로그램 서명·검증 → SHA-256 생성** 순으로 진행합니다. 설치 프로그램은 시스템의 Program Files 아래에 설치하고 시작 메뉴 및 Windows 설치된 앱 목록에 등록합니다. 제거 시 프로그램 파일을 삭제하고, 사용자 설정과 경기 기록은 보존합니다.
 
-## ZIP과 릴리즈
+## 릴리즈 검증
 
-- Windows `Compress-Archive` 또는 실제 ZIP 생성기로 **서명된 폴더 전체**를 묶습니다. 파일 확장자만 `.zip`으로 바꾸지 않습니다.
-- ZIP을 다시 열어 `NanumLoL.exe`의 SHA-256이 서명 검증한 실행 파일과 일치하는지 확인하고, ZIP 자체의 `.sha256`도 생성합니다.
-- GitHub 릴리즈 초안에 ZIP과 체크섬을 올리고 원격 자산의 SHA-256과 비교한 뒤 공개합니다. 릴리즈 노트에는 Windows x64 및 별도 백엔드가 필요한 기능을 명시합니다.
+- 서명 후 앱이나 설치 프로그램을 수정하지 않습니다. 설치 프로그램과 앱 실행 파일 각각의 Authenticode 신뢰 체인과 타임스탬프를 확인합니다.
+- 설치와 시작 메뉴 실행, 제거, 비밀 파일 미포함을 확인합니다. 버전·설치 프로그램·`.sha256`을 GitHub 릴리즈 초안에 올리고, 원격 자산 해시와 비교한 뒤 공개합니다.
+- 릴리즈 노트에는 Windows x64와 백엔드가 필요한 기능을 표시합니다. 과거 포터블 ZIP은 기록용 이전 버전입니다.
 
 ## GitHub Pages
 
