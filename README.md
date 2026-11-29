@@ -1,6 +1,6 @@
 # Nanum LoL
 
-**경기 중엔 한눈에, 경기 후엔 한 줄로.** 나눔스페이스의 리그 오브 레전드 전용 비공식 Windows 오버레이입니다. 게임 설정이나 아이템을 자동으로 변경하지 않습니다.
+**경기 중엔 한눈에, 경기 후엔 한 줄로.** Nanum LoL은 나눔스페이스의 리그 오브 레전드 경기 도우미입니다. Windows에서 챔피언과 팀 현황을 게임 화면 위에 보여주고, 경기 후에는 연습 목표를 돌아볼 수 있게 돕습니다. 게임 설정이나 아이템을 자동으로 변경하지 않습니다.
 
 [Windows x64 다운로드](https://github.com/kimmingul/nanum-lol/releases/latest) · [프로젝트 소개](https://kimmingul.github.io/nanum-lol/) · [문제 신고](https://github.com/kimmingul/nanum-lol/issues)
 
