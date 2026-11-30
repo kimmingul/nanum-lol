@@ -299,11 +299,31 @@ window.championCard.onAppearance(({ opacity: alpha, background, textSize: textPe
 const cardElement = byId('overlay');
 let lastSize;
 let lastBonusRegions;
+
+function fitTeamKda(grid) {
+  let inset = 50;
+  grid.classList.add('measuring-kda');
+  for (const stat of grid.querySelectorAll(':scope > .info-row > .stat')) {
+    const row = stat.parentElement;
+    const label = stat.previousElementSibling;
+    const portrait = label.previousElementSibling;
+    const { paddingLeft, paddingRight, columnGap } = getComputedStyle(row);
+    const available = row.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight)
+      - stat.offsetWidth - (portrait?.offsetWidth ?? 0) - (portrait ? 2 : 1) * parseFloat(columnGap);
+    // Keep one inset across both teams, with 14px between the label content and K/D/A.
+    inset = Math.min(inset, available - label.offsetWidth + parseFloat(columnGap) - 14);
+    if (inset <= 0) break;
+  }
+  grid.classList.remove('measuring-kda');
+  grid.style.setProperty('--kda-inset', `${Math.max(0, Math.floor(inset))}px`);
+}
+
 function reportSize() {
   if (cardElement.hidden) return;
   cardElement.classList.add('measure-width');
   const width = Math.ceil(cardElement.getBoundingClientRect().width + 2);
   cardElement.classList.remove('measure-width');
+  if (team) fitTeamKda(byId('rows'));
   const chromeHeight = header.offsetHeight + appearance.offsetHeight + visibility.offsetHeight +
     (tabs?.offsetHeight ?? 0) + opggTabs.offsetHeight + buildDirections.offsetHeight + opponentTabs.offsetHeight + 4;
   const bodyHeight = detailsContent.offsetHeight;

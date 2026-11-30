@@ -89,7 +89,9 @@ button.item-bonuses:hover { background: #273950; }
 button.profile-link { height: auto; padding: 0; border: 0; background: none; color: #add7ff; font: inherit; text-align: inherit; text-decoration: underline; }
 button.profile-link:hover { color: #fff; }
 .team-grid .cooling-down { filter: grayscale(1) brightness(.72); outline: 1px solid #9ba9bb; }
-.team-grid .stat { align-self: flex-start; }
+.team-grid .stat { align-self: flex-start; margin-right: var(--kda-inset, 0px); }
+.team-grid.measuring-kda > .info-row > .label { flex: none; width: max-content; }
+.team-grid.measuring-kda .stat, .measure-width .team-grid .stat { --kda-inset: 0px; }
 .team-grid > .match-events { grid-column: 1 / -1; padding: 4px 5px; border-top: 1px solid #506482; text-align: start; color: #c9dcff; }
 .match-events .event-columns { display: grid; grid-template-columns: repeat(var(--event-columns), minmax(0, 1fr)); gap: 8px; }
 .match-events .event-enemy { color: #ffaaa8; }
@@ -97,7 +99,7 @@ button.profile-link:hover { color: #fff; }
 .measure-width .team-grid { grid-template-columns: repeat(2, minmax(300px, 1fr)); }
 .team-grid > :nth-child(even) { text-align: right; }
 .team-grid > .info-row:nth-child(even) { flex-direction: row-reverse; }
-.team-grid > .info-row:nth-child(even) .stat { text-align: left; }
+.team-grid > .info-row:nth-child(even) .stat { text-align: left; margin: 0 0 0 var(--kda-inset, 0px); }
 .team-grid > .info-row:nth-child(even) .picks { justify-content: end; }
 .team-grid > .section.enemy-team { border-left: 0; border-right: 3px solid currentColor; }
 .team-slot { padding: 3px 5px; border-top: 1px solid #2b394c; color: #aabbd0; }
