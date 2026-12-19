@@ -6,11 +6,21 @@
 
 [Download for Windows x64](https://github.com/kimmingul/nanum-lol/releases/latest) · [Project site](https://kimmingul.github.io/nanum-lol/en/) · [Report an issue](https://github.com/kimmingul/nanum-lol/issues)
 
-## Screenshots
+## Reading the team status card
 
-<img src="docs/assets/team-overlay.webp" alt="Nanum LoL team status card in a real practice-mode match (Korean-language example). Riot IDs are hidden." width="620">
+<img src="docs/assets/team-en.png" alt="Compact view: allied Quinn and enemy Lux lead in their roles, while the two supports are even." width="680">
 
-*Korean-language example.* More captures of the champion card and team status are on the [project site](https://kimmingul.github.io/nanum-lol/en/#screens).
+*Compact view in [v0.1.9](https://github.com/kimmingul/nanum-lol/releases/tag/v0.1.9), captured with sample data.*
+
+The center arrows point toward the player who’s ahead in each role. After **three minutes**, the app compares item value, levels, kill participation and other stats. A lead must hold for **at least ten seconds** before it appears.
+
+| Indicator | Meaning | Example above |
+|---|---|---|
+| Blue `◀` / red `▶` | Ally ahead / enemy ahead | Allied Quinn leads in the jungle. Enemy Lux leads in mid. |
+| `=` / blank | Even / no assessment yet | Nami and Lulu are even. |
+| Crown / warning | Standout ally / enemy (up to two per team) | Quinn has a crown and Lux has a warning. |
+
+Hover over a marker to see the reasons. In **Settings**, you can turn off arrows, crowns and warnings separately. The comparison excludes rank and current health and does not predict who will win a fight.
 
 ## Getting started
 
@@ -23,14 +33,14 @@ Team status starts each match in **Compact** view with larger portraits, levels,
 
 At match start, Team status sends the server region and visible Riot IDs on both teams to OP.GG one at a time, skipping bots and hidden IDs. Compact shows tier and division beside K/D/A; Details overlays the emblem on the portrait. Gray means unranked; unknown ranks have no badge. Ranks may lag behind due to OP.GG updates and the app's 30-minute cache.
 
-After three minutes, blue (ally) and red (enemy) arrows mark a same-role growth lead sustained for at least ten seconds. Equipment value, levels and combat stats inform the comparison, not a fight prediction. `=` means even; no mark means undecided. Crowns and warning signs highlight up to two standouts per team. Hover for details or disable each of the three indicators independently in Settings.
+The app uses Korean when the Windows display language is Korean and English otherwise.
 
-Starting with v0.1.4, the app displays Korean on Korean Windows and English on other Windows display languages.
+## Connection requirements by feature
 
 | Feature | App only | Separate Riot backend |
 |---|---|---|
 | Champion, ability, rune, spell and item info | Yes. Uses game data and Riot static data | Not needed |
-| Team status, objectives, recent key events | Yes. Shown during the match | Not needed |
+| Team status, role comparisons, objectives, recent key events | Yes. Shown during the match | Not needed |
 | Beginner mode and local match review | Yes | Not needed |
 | Account level, tier, season champion record | Hover over a Riot ID, champion name, portrait or badge. Wins, losses and average K/D/A are shown for champions among OP.GG's most played in Solo Queue this season. | Not needed |
 | Meta builds, win rates, matchups, win rate by position | Shown when a connection is configured and the patch has enough samples | Required · KR Solo Queue |
