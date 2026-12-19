@@ -41,12 +41,56 @@ let supportsProfiles;
 const profiles = new Map();
 let clickedBonus;
 let hoveredProfile;
-let tooltipText, tooltipDays;
-let profileLeaveTimer, matchDetail;
+let tooltipText;
+
+function divisionOf(rank) {
+  return !['MASTER', 'GRANDMASTER', 'CHALLENGER'].includes(rank.tier) && ['I', 'II', 'III', 'IV'].includes(rank.division)
+    ? rank.division : '';
+}
+
+function rankText(rank) {
+  if (rank.tier === 'UNRANKED') return t('솔로 랭크 미배치', 'Ranked Solo unranked');
+  const lp = Number.isInteger(rank.leaguePoints) ? ` · ${rank.leaguePoints} LP` : '';
+  const title = [t('솔로 랭크', 'Ranked Solo'), rank.tier, divisionOf(rank)].filter(Boolean).join(' ');
+  return [title + lp, winRate(rank)].filter(Boolean).join('\n');
+}
+
+function winRate({ wins, losses }) {
+  if (!wins && !losses) return '';
+  const rate = (100 * wins / (wins + losses)).toFixed(1);
+  return t(`승률 ${rate}% (${wins}승 ${losses}패)`, `Win rate ${rate}% (${wins}W ${losses}L)`);
+}
+
+function renderRank(slot, rank) {
+  slot.replaceChildren();
+  if (!rank) return;
+  const file = rank.tier === 'UNRANKED' ? 'unranked.svg' : `${rank.tier.toLowerCase()}.png`;
+  const icon = image({ src: `ranks/${file}` }, rank.tier);
+  icon.className = 'rank-icon';
+  slot.append(icon);
+  const division = divisionOf(rank);
+  if (compact && division) slot.append(text('span', division));
+}
 
 function profileTooltip(id) {
-  if (!supportsProfiles) return t('전적 조회는 KR 서버만 지원합니다', 'Profile lookup supports the KR server only');
-  return profiles.get(id) ?? t('전적 조회 중…', 'Loading match history…');
+  if (!supportsProfiles) return t('LoL 서버 지역을 확인할 수 없습니다', 'Could not identify the League region');
+  const profile = profiles.get(id);
+  if (!profile) return t('OP.GG 전적 조회 중…', 'Loading OP.GG profile…');
+  if (profile.unavailable) return t('OP.GG 전적을 확인할 수 없습니다', 'OP.GG profile unavailable');
+  const { level, soloRank, champion } = profile;
+  const lines = [level ? `OP.GG · ${t('계정 레벨', 'Account level')} ${level}` : 'OP.GG'];
+  lines.push(soloRank ? rankText(soloRank) : t('솔로 랭크 확인 불가', 'Solo rank unavailable'));
+  if (champion) {
+    const { name, record } = champion;
+    lines.push(t(`이번 시즌 솔로 랭크 · ${name}`, `Season Ranked Solo · ${name}`));
+    if (record) {
+      lines.push(winRate(record));
+      if (record.kda) lines.push(t(`평균 K/D/A ${record.kda}`, `Avg K/D/A ${record.kda}`));
+    } else {
+      lines.push(t('주요 챔피언 목록에 없음', 'Not among most-played champions'));
+    }
+  }
+  return lines.join('\n');
 }
 window.championCard.onCardCursor(cursor => {
   cardCursor = cursor;
@@ -57,14 +101,15 @@ if (team) {
   window.championCard.onTeamProfile((id, result) => {
     if (id === null) {
       profiles.clear();
-      clearTimeout(profileLeaveTimer);
-      profileLeaveTimer = undefined;
+      for (const slot of details.querySelectorAll('.rank-badge')) slot.replaceChildren();
       hoveredProfile = undefined;
-      tooltipDays = undefined;
       tooltip.hidden = true;
       return;
     }
     profiles.set(id, result);
+    for (const slot of details.querySelectorAll('.rank-badge')) {
+      if (slot.dataset.profileHover === id) renderRank(slot, result.soloRank);
+    }
     if (hoveredProfile === id) updateTooltip();
   });
   details.addEventListener('click', event => {
@@ -81,57 +126,16 @@ function updateTooltip() {
   const bonus = underCursor?.closest('[data-bonus-id]');
   if (bonus?.dataset.bonusId !== clickedBonus) clickedBonus = undefined;
   const target = clickedBonus ? bonus : underCursor?.closest('[data-hover-name], [data-profile-hover]');
-  if (cardCursor && !tooltip.hidden && tooltipDays?.length) {
-    const insideHistory = tooltip.contains(underCursor);
-    const detail = insideHistory ? underCursor.closest('[data-match-kd]')?.dataset.matchKd : undefined;
-    if (detail && matchDetail.textContent !== detail) matchDetail.textContent = detail;
-    matchDetail.style.visibility = detail ? 'visible' : 'hidden';
-    if (insideHistory) {
-      clearTimeout(profileLeaveTimer);
-      profileLeaveTimer = undefined;
-      return;
-    }
-    if (!target?.dataset.profileHover && !clickedBonus) {
-      profileLeaveTimer ??= setTimeout(() => {
-        profileLeaveTimer = undefined;
-        tooltip.hidden = true;
-        updateTooltip();
-      }, 250);
-      return;
-    }
-  }
-  clearTimeout(profileLeaveTimer);
-  profileLeaveTimer = undefined;
   hoveredProfile = target?.dataset.profileHover;
   if (!target) {
     tooltip.hidden = true;
     return;
   }
-  const result = hoveredProfile ? profileTooltip(hoveredProfile) : clickedBonus ? target.dataset.bonusDetail : target.dataset.hoverName;
-  const pending = result.pending ? t('\n최근 경기 순차 조회 중…', '\nLoading recent matches in sequence…') : '';
-  const name = hoveredProfile ? `${hoveredProfile}\n${result.summary ?? result}${pending}` : result;
-  const days = hoveredProfile ? result.days : undefined;
-  if (tooltipText !== name || tooltipDays !== days) {
+  const name = hoveredProfile ? `${hoveredProfile}\n${profileTooltip(hoveredProfile)}` :
+    clickedBonus ? target.dataset.bonusDetail : target.dataset.hoverName;
+  if (tooltipText !== name) {
     tooltipText = name;
-    tooltipDays = days;
     tooltip.textContent = name;
-    tooltip.classList.toggle('profile-history', Boolean(days?.length));
-    for (const [date, records] of days ?? []) {
-      const line = text('div', date, 'profile-history-day');
-      for (const { win, kills, deaths, assists } of records) {
-        const badge = text('span', win ? t('승', 'W') : t('패', 'L'), win ? 'profile-win' : 'profile-loss');
-        badge.dataset.matchKd = Number.isInteger(kills) && Number.isInteger(deaths)
-          ? t(`${kills}킬 / ${deaths}데스 / ${Number.isInteger(assists) ? assists : '—'}어시스트`, `${kills} kills / ${deaths} deaths / ${Number.isInteger(assists) ? assists : '—'} assists`)
-          : t('킬·데스·어시스트 정보 없음', 'No kill/death/assist data');
-        line.append(badge);
-      }
-      tooltip.append(line);
-    }
-    if (days?.length) {
-      matchDetail = text('div', t('킬·데스·어시스트', 'Kills / Deaths / Assists'), 'profile-match-detail');
-      matchDetail.style.visibility = 'hidden';
-      tooltip.append(matchDetail);
-    }
   }
   tooltip.hidden = false;
   const rect = target.getBoundingClientRect();
@@ -554,6 +558,10 @@ function renderTeam({ allies, opponents, seconds, events, teamSummary, supportsP
   supportsProfiles = supported;
   const grid = byId('rows');
   grid.classList.add('team-grid');
+  if (compact) {
+    const longest = Math.max(5, ...allies.map(row => row.value.length), ...opponents.map(row => row.value.length));
+    grid.style.setProperty('--score-digits', longest - 2);
+  }
   const content = document.createDocumentFragment();
   content.append(teamHeader('ally', teamSummary?.ally), teamHeader('enemy', teamSummary?.enemy));
   for (let order = 0; order <= 5; order++) {
@@ -751,6 +759,14 @@ function infoRow(entry, seconds, bonusId) {
     label.append(group);
   }
   row.append(label);
+  const playerId = name.dataset.profileHover;
+  if (playerId && (compact || entry.icon)) {
+    const badge = text('span', '', 'rank-badge');
+    badge.dataset.profileHover = playerId;
+    renderRank(badge, profiles.get(playerId)?.soloRank);
+    if (compact) row.append(badge);
+    else row.prepend(badge);
+  }
   if (entry.value) {
     const stat = document.createElement('dd');
     stat.className = 'stat';

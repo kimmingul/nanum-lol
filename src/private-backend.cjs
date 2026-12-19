@@ -3,10 +3,10 @@ const { spawn } = require('node:child_process');
 const { readFileSync } = require('node:fs');
 const { homedir } = require('node:os');
 const { dirname, join } = require('node:path');
-const { t, locale } = require('./locale.cjs');
+const { t } = require('./locale.cjs');
 
 const port = 18787;
-const local = axios.create({ baseURL: `http://127.0.0.1:${port}`, proxy: false, timeout: 35_000, maxRedirects: 0 });
+const local = axios.create({ baseURL: `http://127.0.0.1:${port}`, proxy: false, timeout: 3500, maxRedirects: 0 });
 const teamRoles = ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY'];
 const shortRoles = { top: 'TOP', jungle: 'JUNGLE', mid: 'MIDDLE', adc: 'BOTTOM', support: 'UTILITY' };
 const roleNames = { TOP: ['탑', 'Top'], JUNGLE: ['정글', 'Jungle'], MIDDLE: ['미드', 'Mid'], BOTTOM: ['원딜', 'Bot'], UTILITY: ['서포터', 'Support'] };
@@ -69,8 +69,7 @@ function tunnel() {
 async function request(path, params, signal) {
   await tunnel();
   signal?.throwIfAborted();
-  const { data } = await local.get(path, { params, signal, headers: { Authorization: `Bearer ${token}` },
-    timeout: path === '/v1/profile' ? 35_000 : 3500 });
+  const { data } = await local.get(path, { params, signal, headers: { Authorization: `Bearer ${token}` } });
   return data;
 }
 
@@ -89,14 +88,6 @@ async function readMeta(role, champion, patch, signal) {
   }
 }
 
-async function readPlayerProfile(id, champion, signal) {
-  try {
-    return await request('/v1/profile', { id, champion: champion?.key, name: champion?.name, lang: locale() }, signal);
-  } catch {
-    return t('Oracle 전적 서버에 연결하지 못했습니다', 'Could not connect to the Oracle profile server');
-  }
-}
-
 function closeBackend() {
   child?.kill();
 }
@@ -109,4 +100,4 @@ function metaSource(scope) {
 }
 
 const percent = rate => Number.isFinite(rate) ? `${(100 * rate).toFixed(1)}%` : t('표본 부족', 'Insufficient sample');
-module.exports = { configureBackend, closeBackend, readMeta, readPlayerProfile, teamRoles, shortRoles, metaSource, percent };
+module.exports = { configureBackend, closeBackend, readMeta, teamRoles, shortRoles, metaSource, percent };

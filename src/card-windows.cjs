@@ -60,7 +60,7 @@ function createCardWindows(onToggleOverlay) {
   const teamCard = cardsById.get('team');
   teamCard.preferredWidth = savedLayout.appearance.teamWidth;
   let clickRegions = [];
-  const supportsProfiles = leagueRegion() === 'kr';
+  let profileRegion;
   let matchSignal, prefetch;
   let teamMode = 'compact';
   teamCard.folded = false;
@@ -101,7 +101,7 @@ function createCardWindows(onToggleOverlay) {
         };
       })];
     }));
-    return { ...teams, ...matchActivity, supportsProfiles };
+    return { ...teams, ...matchActivity, supportsProfiles: Boolean(profileRegion) };
   }
 
   function updateHealth(observations) {
@@ -320,9 +320,10 @@ function createCardWindows(onToggleOverlay) {
       teamCard.folded = false;
       clickRegions = [];
       teamCard.win.webContents.send('team-profile', null);
-      prefetch = supportsProfiles && signal ? createTeamProfiles(signal, (id, result) => {
+      profileRegion = signal && leagueRegion();
+      prefetch = profileRegion ? createTeamProfiles(signal, (id, result) => {
         teamCard.win.webContents.send('team-profile', id, result);
-      }) : undefined;
+      }, profileRegion) : undefined;
     }
     if (changed && data?.team) prefetch?.(data.team);
     for (const card of cards) {

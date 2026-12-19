@@ -1,7 +1,7 @@
 {
   "name": "nanum-lol",
   "productName": "Nanum LoL",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "private": true,
   "description": "A read-only League of Legends champion reference overlay for Windows.",
   "author": {
@@ -13,12 +13,13 @@
   "main": "src/main.cjs",
   "scripts": {
     "start": "electron .",
-    "test": "node --test test/champion.test.cjs test/meta-cards.test.cjs test/card-placement.test.cjs test/locale.test.cjs",
+    "test": "node --test test/champion.test.cjs test/meta-cards.test.cjs test/card-placement.test.cjs test/locale.test.cjs test/opgg-profile.test.cjs",
     "package:win": "node scripts/package-win.mjs"
   },
   "dependencies": {
     "axios": "1.21.1",
-    "koffi": "3.3.8"
+    "koffi": "3.3.8",
+    "node-html-parser": "9.0.22"
   },
   "devDependencies": {
     "@electron/fuses": "2.1.3",

@@ -21,6 +21,8 @@
 
 Team status starts each match in **Compact** view with larger portraits, levels, K/D/A and observed health or respawn timers. Select **Details** for items, stats and recent events, or **Fold** to show only the title bar.
 
+At match start, Team status sends the server region and visible Riot IDs on both teams to OP.GG one at a time, skipping bots and hidden IDs. Compact shows tier and division beside K/D/A; Details overlays the emblem on the portrait. Gray means unranked; unknown ranks have no badge. Ranks may lag behind due to OP.GG updates and the app's 30-minute cache.
+
 Starting with v0.1.4, the app displays Korean on Korean Windows and English on other Windows display languages.
 
 | Feature | App only | Separate Riot backend |
@@ -28,10 +30,10 @@ Starting with v0.1.4, the app displays Korean on Korean Windows and English on o
 | Champion, ability, rune, spell and item info | Yes. Uses game data and Riot static data | Not needed |
 | Team status, objectives, recent key events | Yes. Shown during the match | Not needed |
 | Beginner mode and local match review | Yes | Not needed |
-| Account level, tier, recent champion record | Visible Riot IDs on both teams are looked up automatically at match start. Hover over a Riot ID, champion name or portrait to see the summary while recent records load in sequence. | Required · KR |
+| Account level, tier, season champion record | Hover over a Riot ID, champion name, portrait or badge. Wins, losses and average K/D/A are shown for champions among OP.GG's most played in Solo Queue this season. | Not needed |
 | Meta builds, win rates, matchups, win rate by position | Shown when a connection is configured and the patch has enough samples | Required · KR Solo Queue |
 
-The default download contains no production server address or SSH private key. The app does not estimate exact cumulative gold for both teams or health that is not visible on screen. Champion records are a sample of up to the last 20 Solo Queue matches, and the final item combinations in `Meta stats` are **not purchase order**.
+The default download contains no production server address or SSH private key. The app does not estimate exact cumulative gold for both teams or health that is not visible on screen. The final item combinations in `Meta stats` are **not purchase order**.
 
 ## Development
 

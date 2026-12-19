@@ -57,13 +57,12 @@ dd:not(.stat) { max-inline-size: 36ch; }
 .team-grid .row-name { min-width: 0; overflow-wrap: anywhere; }
 .team-grid .row-health { flex: none; color: #a8e5ca; font-variant-numeric: tabular-nums; }
 .team-grid > .info-row:nth-child(even) dt { justify-content: end; }
-.team-grid > .info-row { margin-top: 3px; padding: 4px 5px; border: 1px solid #324255; border-radius: 5px; }
+.team-grid > .info-row { position: relative; margin-top: 3px; padding: 4px 5px; border: 1px solid #324255; border-radius: 5px; }
 .team-grid > .alive { background: color-mix(in srgb, #28614f var(--card-opacity, 30%), transparent); border-color: #365f53; }
 .team-grid > .low-health { background: color-mix(in srgb, #a7641d var(--card-opacity, 30%), transparent); border-color: #b68040; }
 .team-grid > .critical-health { background: color-mix(in srgb, #bc3a2b var(--card-opacity, 30%), transparent); border-color: #e28071; }
 .team-grid .low-health .row-health { color: #ffd594; }
 .team-grid .critical-health .row-health { color: #ffb1a5; }
-.team-grid > .health-pulse { position: relative; }
 .health-pulse::after { content: ''; position: absolute; inset: 1px; border-radius: inherit; pointer-events: none;
   border: 2px solid var(--pulse-color); animation: health-pulse var(--pulse-period) ease-in-out var(--pulse-delay) infinite; }
 .pulse-low { --pulse-color: #ffd18a; }
@@ -158,13 +157,23 @@ dd { margin: 0; color: #ccd6e5; font-size: calc(11px * var(--text-scale)); }
 .compact .stat strong { font-size: min(3.9vw, 26px * var(--text-scale)); line-height: 1.2; color: #b3e3ff; }
 .compact .info-row:nth-child(even) .stat strong { color: #ffbcbc; }
 .compact .team-grid .self .stat strong { color: #ffda91; }
+.rank-badge { position: absolute; z-index: 1; left: 10px; top: calc(50% + 1px); width: 24px; }
+.info-row:nth-child(even) .rank-badge { left: auto; right: 10px; }
+.rank-icon { display: block; width: 100%; aspect-ratio: 1; filter: drop-shadow(0 1px 2px #050913); }
+.rank-badge:empty { visibility: hidden; }
+.compact .rank-badge {
+  position: static; flex: none; width: min(5.6vw, 38px);
+  color: #eef3fc; text-align: center; font-size: min(2.1vw, 14px); line-height: 1; font-weight: 700;
+}
+.compact .rank-badge span { display: block; margin-top: -3px; }
+.compact .team-grid:has(.rank-icon) .stat strong {
+  min-width: calc(var(--score-digits) * 1ch + .9em);
+  font-size: min(3.9vw, 26px * var(--text-scale), 17vw / (var(--score-digits) * .6 + .9));
+}
+.compact .team-grid:not(:has(.rank-icon)) .rank-badge { display: none; }
+.compact .team-grid:has(.rank-icon) .info-row { gap: clamp(3px, .8vw, 6px); }
+.compact .team-grid:has(.rank-icon) .compact-meta { column-gap: .3em; font-size: min(2.5vw, 18px * var(--text-scale)); }
 @media (max-width: 480px) { .objective-tower { display: none; } }
-.profile-history-day { display: flex; align-items: baseline; gap: .35em; flex-wrap: wrap; }
-.profile-win { color: #89e8ab; }
-.profile-loss { color: #ffa5ac; }
-#card-tooltip.profile-history { pointer-events: auto; }
-.profile-history-day [data-match-kd] { padding-inline: .12em; }
-.profile-match-detail { color: #f1f5ff; }
 .section.ally-team { color: #a5dcff; background: #17364c; }
 .section.enemy-team { color: #ffb0b2; background: #482925; }
 #metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }

@@ -16,6 +16,7 @@ flowchart LR
   Main --> Cards[챔피언 카드 · 팀 현황]
   Main --> Companion[로컬 프로필 · 로컬 복기]
   Main --> History[PC의 설정 · 경기 기록]
+  Main -->|공개 Riot ID와 지역| Profiles[OP.GG 공개 프로필]
   Main -->|선택적 SSH 터널| API[Oracle: JSON API]
   API --> Riot[Riot 공식 웹 API]
   API --> SQLite[(SQLite: KR 경기 표본)]
@@ -33,7 +34,9 @@ flowchart LR
 
 ## 서버와 로컬의 경계
 
-KR 백엔드가 연결되어 있으면 경기 시작 시 양 팀 플레이어의 공개된 Riot ID와 현재 챔피언 식별 정보를 백엔드에 자동으로 전송합니다. 봇과 게임이 숨긴 ID는 조회하지 않습니다. 화면 프레임과 로컬 복기 기록은 백엔드로 전송하지 않습니다. 팀 현황에서 Riot ID나 챔피언 이름·초상화에 마우스를 올리면 해당 경기에서 미리 조회한 정보를 표시합니다.
+팀 현황은 게임이 공개한 Riot ID와 서버 지역으로 [OP.GG](https://op.gg/)의 솔로 랭크 프로필을 조회합니다. 봇과 게임이 숨긴 ID는 제외합니다. 현재 챔피언은 PC에서 시즌 주요 챔피언과 대조합니다. 전적 조회에는 별도 백엔드, Riot 웹 API, League Client API를 사용하지 않습니다. 화면 프레임과 로컬 복기 기록은 전송하지 않습니다.
+
+프로필은 경기당 한 번씩 최소 1.5초 간격으로 요청하고 성공 결과는 메모리에서 30분간 재사용합니다. OP.GG가 접근을 거부하거나 요청을 제한하면 해당 경기의 추가 조회를 중단합니다. [OP.GG 이용약관](https://op.gg/ko/lol/policies/agreement)에 따라 자동 수집·표시는 사전 허가 범위 내에서만 사용하세요. [랭크 엠블럼 출처: Riot Games](https://static.developer.riotgames.com/docs/lol/ranked-emblems-latest.zip).
 
 로컬 경기 API는 경기 상황, 공개된 팀 정보와 이벤트를 제공합니다. 화면 인식은 확인된 값만 표시합니다. 상대의 비공개 정보나 정확한 팀 누적 골드를 만들어내지 않습니다. 앱은 자동 구매나 게임 입력 자동화를 하지 않습니다.
 
