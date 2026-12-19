@@ -26,6 +26,15 @@ const header = byId('card-header');
 const appearance = byId('appearance');
 const visibility = byId('card-visibility');
 const team = params.get('card') === 'team';
+const teamModes = byId('team-modes');
+let compact = false;
+if (team) {
+  fold.hidden = true;
+  teamModes.hidden = false;
+  for (const button of teamModes.children) {
+    button.addEventListener('click', () => window.championCard.action(button.dataset.mode));
+  }
+}
 const tooltip = byId('card-tooltip');
 let cardCursor;
 let supportsProfiles;
@@ -319,7 +328,16 @@ function reportSize() {
   cardElement.classList.add('measure-width');
   const width = Math.ceil(cardElement.getBoundingClientRect().width + 2);
   cardElement.classList.remove('measure-width');
-  if (team) fitTeamKda(byId('rows'));
+  if (team && !compact && !details.hidden) {
+    const grid = byId('rows');
+    // Only enlarge detail text if the original layout can accommodate it.
+    grid.classList.remove('readable');
+    grid.style.removeProperty('--kda-inset');
+    const heightLimit = grid.offsetHeight;
+    grid.classList.add('readable');
+    if (grid.offsetHeight > heightLimit) grid.classList.remove('readable');
+    fitTeamKda(grid);
+  }
   const chromeHeight = header.offsetHeight + appearance.offsetHeight + visibility.offsetHeight +
     (tabs?.offsetHeight ?? 0) + opggTabs.offsetHeight + buildDirections.offsetHeight + opponentTabs.offsetHeight + 4;
   const bodyHeight = detailsContent.offsetHeight;
@@ -366,7 +384,16 @@ function image(icon, name) {
   return img;
 }
 
-window.championCard.onCard(({ data, enabled, folded, section, opggSection }) => {
+window.championCard.onCard(({ data, enabled, folded, teamMode, section, opggSection }) => {
+  if (team) {
+    compact = teamMode === 'compact';
+    cardElement.classList.toggle('compact', compact);
+    for (const button of teamModes.children) button.setAttribute('aria-pressed', String(button.dataset.mode === teamMode));
+    if (compact || folded) {
+      clickedBonus = undefined;
+      byId('rows').classList.remove('readable');
+    }
+  }
   byId('overlay').hidden = !data;
   if (!data) {
     selectedOpponent = '';
@@ -413,6 +440,10 @@ window.championCard.onCard(({ data, enabled, folded, section, opggSection }) => 
     return;
   }
   if (team) {
+    if (folded) {
+      tooltip.hidden = true;
+      return;
+    }
     renderTeam(data);
     return;
   }
@@ -490,6 +521,7 @@ function teamHeader(side, totals) {
   const header = text('div', side === 'ally' ? t('아군', 'Ally') : t('적군', 'Enemy'), `section ${side}-team team-summary`);
   if (!totals) return header;
   header.append(text('strong', `${totals.kills}K/${totals.deaths}D`));
+  if (compact) return header;
   const descriptions = [];
   for (const [type, label, shape] of objectives) {
     const events = totals.objectives.filter(event => event.type === type);
@@ -532,7 +564,7 @@ function renderTeam({ allies, opponents, seconds, events, teamSummary, supportsP
         right[i] ? infoRow(right[i], seconds, `enemy:${order}:${i}`) : text('div', '—', 'team-slot'));
     }
   }
-  const visibleEvents = events?.filter(event => eventTypes.includes(event.type)) ?? [];
+  const visibleEvents = compact ? [] : events?.filter(event => eventTypes.includes(event.type)) ?? [];
   if (visibleEvents.length) {
     const feed = text('div', '', 'match-events');
     feed.append(text('strong', t('최근 주요 이벤트', 'Recent key events')));
@@ -585,7 +617,9 @@ function updateRespawns() {
   const now = Date.now();
   for (const element of document.querySelectorAll('[data-respawn]')) {
     const seconds = Math.ceil((Number(element.dataset.respawn) - now) / 1000);
-    const status = seconds > 0 ? t(` · 부활 ${seconds}초`, ` · Respawn ${seconds}s`) : t(' · 부활 확인 중', ' · Checking respawn');
+    const status = compact
+      ? seconds > 0 ? t(`${seconds}초`, `${seconds}s`) : t('사망', 'Dead')
+      : seconds > 0 ? t(` · 부활 ${seconds}초`, ` · Respawn ${seconds}s`) : t(' · 부활 확인 중', ' · Checking respawn');
     if (element.textContent !== status) element.textContent = status;
   }
 }
@@ -626,32 +660,43 @@ function infoRow(entry, seconds, bonusId) {
   }
   const label = document.createElement('div');
   label.className = 'label';
-  const title = entry.key ? `${entry.key} · ${entry.name}` : entry.name;
+  const title = !compact && entry.key ? `${entry.key} · ${entry.name}` : entry.name;
   const heading = document.createElement('dt');
   const name = text('span', title, 'row-name');
   if (entry.effect) name.dataset.hoverName = `${entry.name}\n${entry.effect}`;
   if (entry.currentOpponent) name.append(text('span', t('이번 경기', 'This match'), 'current-opponent-badge'));
   if (entry.self) name.prepend(text('strong', t('나', 'Me'), 'self-badge'));
   heading.append(name);
+  label.append(heading);
+  if (compact) {
+    const meta = text('dd', `Lv. ${entry.level}`, 'compact-meta');
+    if (entry.tone === 'dead') {
+      const timer = text('span', t('사망', 'Dead'), 'row-status');
+      if (Number.isFinite(entry.respawnAt)) timer.dataset.respawn = entry.respawnAt;
+      meta.append(timer);
+    }
+    label.append(meta);
+  }
   if (Number.isInteger(entry.health)) {
     const marker = warning === 'critical-health' ? t(' 위험', ' critical') : warning ? t(' 낮음', ' low') : '';
-    const health = text('span', `${entry.health}%${marker}`, 'row-health');
+    const health = text('span', `${entry.health}%${compact ? '' : marker}`, 'row-health');
     health.setAttribute('aria-label', t(`화면 체력 약 ${entry.health}%${marker}`, `On-screen health about ${entry.health}%${marker}`));
-    heading.append(health);
+    label.lastElementChild.append(health);
   }
-  label.append(heading);
-  if (entry.bot) {
+  if (entry.bot && !compact) {
     label.append(text('dd', t('봇', 'Bot'), 'player-profile'));
-  } else if (typeof entry.playerId === 'string' && /^[^#\p{Cc}]{1,40}#[^#\s\p{Cc}]{1,12}$/u.test(entry.playerId)) {
+  } else if (!entry.bot && typeof entry.playerId === 'string' && /^[^#\p{Cc}]{1,40}#[^#\s\p{Cc}]{1,12}$/u.test(entry.playerId)) {
     name.dataset.profileHover = entry.playerId;
     const portrait = row.querySelector(':scope > img');
     if (portrait) portrait.dataset.profileHover = entry.playerId;
-    const identity = text('dd', entry.playerId, 'player-profile');
-    identity.dataset.profileHover = entry.playerId;
-    label.append(identity);
+    if (!compact) {
+      const identity = text('dd', entry.playerId, 'player-profile');
+      identity.dataset.profileHover = entry.playerId;
+      label.append(identity);
+    }
   }
   const descriptionText = (beginnerMode && entry.beginnerDescription) || entry.description;
-  if (descriptionText) {
+  if (!compact && descriptionText) {
     const resource = entry.resource;
     const resourceText = resource && entry.tone !== 'dead'
       ? ` · ${resource.name} ${Math.round(resource.value)}/${Math.round(resource.max)}` : '';
@@ -663,14 +708,14 @@ function infoRow(entry, seconds, bonusId) {
     }
     label.append(description);
   }
-  if (entry.combatStats) {
+  if (!compact && entry.combatStats) {
     const stats = document.createElement('dd');
     stats.className = 'combat-stats';
     if (entry.extraStats?.length) stats.dataset.hoverName = entry.extraStats.join('\n');
     appendStats(stats, entry.combatStats);
     label.append(stats);
   }
-  if (entry.itemBonuses) {
+  if (!compact && entry.itemBonuses) {
     const bonuses = document.createElement('dd');
     const button = text('button', '', 'item-bonuses combat-stats');
     appendStats(button, entry.itemBonuses.summary);
@@ -682,7 +727,7 @@ function infoRow(entry, seconds, bonusId) {
     bonuses.append(button);
     label.append(bonuses);
   }
-  if (entry.picks?.length || entry.inventory?.length) {
+  if (!compact && (entry.picks?.length || entry.inventory?.length)) {
     const group = document.createElement('dd');
     group.className = team ? 'picks loadout' : 'picks';
     const names = [];
@@ -709,7 +754,8 @@ function infoRow(entry, seconds, bonusId) {
   if (entry.value) {
     const stat = document.createElement('dd');
     stat.className = 'stat';
-    stat.append(text('strong', entry.value), text('span', entry.note));
+    stat.append(text('strong', entry.value));
+    if (!compact) stat.append(text('span', entry.note));
     if (entry.scores) {
       const { cs, vision } = entry.scores;
       const fields = [];

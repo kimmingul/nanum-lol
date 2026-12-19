@@ -61,7 +61,10 @@ function createCardWindows(onToggleOverlay) {
   teamCard.preferredWidth = savedLayout.appearance.teamWidth;
   let clickRegions = [];
   const supportsProfiles = leagueRegion() === 'kr';
-  let profileSignal, prefetch;
+  let matchSignal, prefetch;
+  let teamMode = 'compact';
+  teamCard.folded = false;
+  folded.delete('team');
   const stack = [...cards]; // Back to front, updated whenever a window is raised.
   let game;
   let data;
@@ -139,6 +142,7 @@ function createCardWindows(onToggleOverlay) {
         spells: data.spells, builds: data.builds, rates: data.rates, matchups: data.matchups, nextItems: data.nextItems } :
         teamWithHealth(),
       enabled, folded: card.folded,
+      teamMode: card === teamCard ? teamMode : undefined,
       section: card === main ? mainSection : undefined,
       opggSection: card === main ? savedLayout.opggSection : undefined,
     });
@@ -275,7 +279,14 @@ function createCardWindows(onToggleOverlay) {
       resetPositions();
     } else if (action === 'close' && card !== main) {
       setCardHidden(card, true);
-    } else if (action === 'fold') {
+    } else if (card === teamCard && ['collapsed', 'compact', 'detailed'].includes(action)) {
+      if (teamMode === action) return;
+      teamMode = action;
+      card.folded = action === 'collapsed';
+      clickRegions = [];
+      publish(card);
+      for (const affected of cards) layout(affected);
+    } else if (card === main && action === 'fold') {
       card.folded = !card.folded;
       if (card.folded) folded.add(card.id);
       else folded.delete(card.id);
@@ -299,20 +310,21 @@ function createCardWindows(onToggleOverlay) {
     } else {
       game = undefined;
     }
-    const changed = data !== nextData || enabled !== nextEnabled;
+    const newMatch = teamCard.ready && matchSignal !== signal;
+    const changed = newMatch || data !== nextData || enabled !== nextEnabled;
     data = nextData;
     enabled = nextEnabled;
-    if (supportsProfiles && teamCard.ready) {
-      const newMatch = profileSignal !== signal;
-      if (newMatch) {
-        profileSignal = signal;
-        teamCard.win.webContents.send('team-profile', null);
-        prefetch = signal && createTeamProfiles(signal, (id, result) => {
-          teamCard.win.webContents.send('team-profile', id, result);
-        });
-      }
-      if ((newMatch || changed) && data?.team) prefetch?.(data.team);
+    if (newMatch) {
+      matchSignal = signal;
+      teamMode = 'compact';
+      teamCard.folded = false;
+      clickRegions = [];
+      teamCard.win.webContents.send('team-profile', null);
+      prefetch = supportsProfiles && signal ? createTeamProfiles(signal, (id, result) => {
+        teamCard.win.webContents.send('team-profile', id, result);
+      }) : undefined;
     }
+    if (changed && data?.team) prefetch?.(data.team);
     for (const card of cards) {
       if (changed) publish(card);
       layout(card);

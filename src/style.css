@@ -18,6 +18,10 @@ button:hover { background: #344b69; }
 .icon-button svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 #toggle[aria-pressed='true'] .eye-slash { display: none; }
 #fold[aria-expanded='true'] svg { transform: rotate(180deg); }
+#team-modes { display: flex; gap: 3px; }
+#team-modes button { height: 26px; padding-inline: 9px; font-size: 13px; }
+#team-modes button[aria-pressed='true'] { color: #bce6ff; background: #254464; border-color: #91d4ff; font-weight: 700; }
+#overlay.compact { background: color-mix(in srgb, var(--card-background, #0e141d) 60%, transparent); }
 #overlay.measure-width { width: max-content; }
 #details { transform-origin: top left; }
 .measure-width #opacity { flex: none; width: 64px; }
@@ -132,6 +136,28 @@ dd { margin: 0; color: #ccd6e5; font-size: calc(11px * var(--text-scale)); }
 .objective { display: inline-flex; align-items: center; gap: 2px; }
 .objective svg { width: 1em; height: 1em; fill: currentColor; }
 .objective-zero { opacity: .55; }
+
+/* Detail view keeps its original line height and trades padding for larger icons. */
+.readable.team-grid > .info-row { padding: 2px 4px; gap: 5px; font-size: calc(13px * var(--text-scale)); }
+.readable.team-grid > .info-row > .game-icon { width: 30px; height: 30px; }
+.readable.team-grid dd, .readable.team-grid .section { font-size: calc(12px * var(--text-scale)); }
+.readable.team-grid .stat strong { font-size: calc(17px * var(--text-scale)); }
+.readable.team-grid .stat span { font-size: calc(11px * var(--text-scale)); }
+.readable.team-grid .loadout { gap: 1px; margin-top: 1px; }
+.readable.team-grid .loadout .game-icon { width: 21px; flex-basis: 21px; }
+
+.compact .team-summary { justify-content: space-between; padding: 6px 9px; font-size: min(3.2vw, 20px * var(--text-scale)); line-height: 1.2; }
+.compact .enemy-team { flex-direction: row-reverse; }
+.compact .team-grid > .info-row { padding: 5px; gap: clamp(4px, 1.2vw, 9px); margin-top: 4px; }
+.compact .team-grid .game-icon { width: clamp(32px, 7.2vw, 48px); height: auto; aspect-ratio: 1; border-radius: 8px; }
+.compact .row-name { font-size: min(3.3vw, 22px * var(--text-scale)); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.compact .self-badge { font-size: .8em; }
+.compact-meta { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: .55em; margin-top: 2px; font-size: min(2.9vw, 18px * var(--text-scale)); line-height: 1.15; font-weight: 600; }
+.compact .info-row:nth-child(even) .compact-meta { flex-direction: row-reverse; }
+.compact .team-grid .stat { align-self: center; --kda-inset: 0px; }
+.compact .stat strong { font-size: min(3.9vw, 26px * var(--text-scale)); line-height: 1.2; color: #b3e3ff; }
+.compact .info-row:nth-child(even) .stat strong { color: #ffbcbc; }
+.compact .team-grid .self .stat strong { color: #ffda91; }
 @media (max-width: 480px) { .objective-tower { display: none; } }
 .profile-history-day { display: flex; align-items: baseline; gap: .35em; flex-wrap: wrap; }
 .profile-win { color: #89e8ab; }

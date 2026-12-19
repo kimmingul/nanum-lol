@@ -284,6 +284,7 @@ async function loadChampion(signal, includeStats = false) {
       itemBonuses: self ? undefined : itemBonuses(member),
       icon: champion && gameIcon(version, 'champion', `${champion.id}.png`),
       order,
+      level: number(member.level),
       key: `${role ? `${role} · ` : ''}Lv. ${number(member.level)}`,
       description: notes.join(' · '),
       value: ['kills', 'deaths', 'assists'].map(key => number(member.scores?.[key])).join('/'),
