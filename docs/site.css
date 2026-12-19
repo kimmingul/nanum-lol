@@ -41,6 +41,11 @@ p { color: var(--muted); }
 .feature-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .9rem; }
 .feature-grid article { padding: 1.25rem; }
 .feature-id { display: block; }
+.team-guide { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: center; gap: 2rem; }
+.team-guide .ally { color: #8dd7ff; }
+.team-guide .enemy { color: #ffaaa6; }
+:lang(ko) { word-break: keep-all; overflow-wrap: anywhere; }
+@media (max-width: 960px) { .team-guide { grid-template-columns: 1fr; gap: 1rem; } .team-guide figure { max-width: 680px; } }
 .section-description { margin-top: -1rem; }
 .screens-grid { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: start; }
 figure { overflow: hidden; margin: 0; }

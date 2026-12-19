@@ -23,7 +23,7 @@
       <div class="hero-copy">
         <p class="eyebrow">NANUMSPACE <span>·</span> WINDOWS x64</p>
         <h1 id="headline">At a glance during the match,<br><em>one line after it.</em></h1>
-        <p class="lede">Champion and team status over the game, what you learned today after the match. Nanum LoL is a Windows app from Nanum Space that helps you play and practice League of Legends.</p>
+        <p class="lede">Which roles are ahead? Compare both teams without leaving League of Legends, then review your practice goal in one line after the match.</p>
         <div class="actions"><a class="button primary" href="#download">Download for Windows</a><a class="button" href="https://github.com/kimmingul/nanum-lol">View on GitHub</a></div>
         <ul class="tags" aria-label="Distribution info"><li>Windows installer</li><li>Company certificate signed</li><li>Beginner mode</li></ul>
       </div>
@@ -31,7 +31,7 @@
         <div class="panel-header"><span class="status-dot" aria-hidden="true"></span> NANUM LOL <span>Match helper</span></div>
         <ol>
           <li><span>01</span><div><strong>Prepare for this match</strong><p>Check champion abilities, runes and spells</p></div></li>
-          <li><span>02</span><div><strong>Team status at a glance</strong><p>Compare allies, enemies and key events</p></div></li>
+          <li><span>02</span><div><strong>Team status at a glance</strong><p><a href="#team">How to read role leads and badges</a></p></div></li>
           <li><span>03</span><div><strong>Post-match review</strong><p>Practice goal and CS at 10 minutes vs. earlier matches</p></div></li>
         </ol>
       </aside>
@@ -39,14 +39,28 @@
     <section class="wrap section" id="features">
       <p class="eyebrow">FEATURES</p><h2>Only the info you need, all at once.</h2>
       <div class="feature-grid">
-        <article><span class="feature-id">01 / OVERLAY</span><h3>Team status and objectives</h3><p>Compare kills, deaths, dragons, heralds, barons and turrets with allies and enemies split left and right. Arrows show growth leads by role. Crowns and warning signs highlight standouts on each team.</p></article>
+        <article><span class="feature-id">01 / OVERLAY</span><h3>Team status and objectives</h3><p>Compact mode shows levels, ranks and K/D/A in large type. Switch to Details for items, champion stats and recent match events.</p></article>
         <article><span class="feature-id">02 / COACH</span><h3>Beginner mode and one-line review</h3><p>Start with one practice goal for your position. For last-hit practice, it compares your CS around 10 minutes with a comparable earlier match.</p></article>
         <article><span class="feature-id">03 / STATS</span><h3>Meta stats and champion record</h3><p>See Solo Queue ranks and this season's most-played champion records from OP.GG for visible Riot IDs. A separate backend adds win rates and builds from Riot match samples.</p></article>
       </div>
     </section>
+    <section class="wrap section" id="team">
+      <p class="eyebrow">TEAM STATUS</p><h2>Who’s ahead in each role?</h2>
+      <div class="team-guide">
+        <figure><img src="../assets/team-en.png" width="680" height="420" loading="lazy" alt="Quinn leads in the jungle for the allied team, Lux leads in mid for the enemy team, and the supports are even"><figcaption>Compact mode · App screenshot with sample data</figcaption></figure>
+        <div>
+          <h3>Read the arrows in the middle</h3>
+          <p><strong class="ally">◀ Ally ahead</strong> · <strong class="enemy">Enemy ahead ▶</strong> · <strong>= Even</strong></p>
+          <p>The overlay compares items, levels and kill participation among other stats for players in the same role. After three minutes, it shows leads that hold for at least ten seconds.</p>
+          <h3>A crown for Quinn, a warning for Lux</h3>
+          <p>Quinn stands out among allies and Lux among enemies in this example. Up to two players per team get a badge. Hover over a badge to see why.</p>
+          <p class="fineprint">These comparisons don’t predict who will win a fight. You can turn off arrows, crowns and warnings separately in Settings.</p>
+        </div>
+      </div>
+    </section>
     <section class="wrap section" id="screens">
       <p class="eyebrow">IN ACTION</p><h2>The app in action</h2>
-      <p class="section-description">Captured directly from Nanum LoL. These examples show the Korean-language interface; the app shows English when its language is English.</p>
+      <p class="section-description">Practice mode in an earlier Korean version. The current layout may differ.</p>
       <div class="screens-grid">
         <figure><img src="../assets/champion-overlay.webp" width="274" height="485" loading="lazy" alt="Nanum LoL champion card in practice mode showing Quinn's passive and Q, W, E, R (Korean-language example)"><figcaption><strong>Champion card</strong> · Switch between abilities and meta stats with tabs. (Korean example)</figcaption></figure>
         <figure><img src="../assets/team-overlay.webp" width="680" height="837" loading="lazy" alt="Nanum LoL team status card in practice mode with allies and enemies side by side and recent kill events (Korean-language example)"><figcaption><strong>Team status</strong> · Real practice-mode capture, Korean example. Riot IDs are hidden.</figcaption></figure>
