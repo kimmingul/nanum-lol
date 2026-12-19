@@ -22,9 +22,7 @@ async function start() {
   const icon = nativeImage.createFromPath(join(__dirname, 'nanum-lol.ico'));
   const history = openMatchHistory(join(app.getPath('userData'), 'match-history.json'));
   const companion = createCompanionWindow(history);
-  const windows = createCardWindows(toggleOverlay, (id, champion) => {
-    void companion.showProfile(id, champion).catch(error => console.error('Profile window:', error.message));
-  });
+  const windows = createCardWindows(toggleOverlay);
   const tray = new Tray(icon);
   const open = view => void companion.show(view).catch(error => console.error('Companion window:', error.message));
   app.on('window-all-closed', () => {});
@@ -159,7 +157,7 @@ async function start() {
     if (match && current && (!card || enabled) && !current.busy && Date.now() >= current.next) {
       void identify(current);
     }
-    windows.update(match, card, enabled);
+    windows.update(match, card, enabled, current?.controller.signal);
   }
 
   const timer = setInterval(update, 250);

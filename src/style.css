@@ -86,8 +86,7 @@ button.item-bonuses { width: 100%; height: auto; padding: 0; border: 0; backgrou
   text-align: inherit; font: inherit; line-height: inherit; overflow-wrap: anywhere; }
 button.item-bonuses:hover { background: #273950; }
 .player-profile { color: #aebfd6; overflow-wrap: anywhere; }
-button.profile-link { height: auto; padding: 0; border: 0; background: none; color: #add7ff; font: inherit; text-align: inherit; text-decoration: underline; }
-button.profile-link:hover { color: #fff; }
+.player-profile[data-profile-hover] { color: #add7ff; }
 .team-grid .cooling-down { filter: grayscale(1) brightness(.72); outline: 1px solid #9ba9bb; }
 .team-grid .stat { align-self: flex-start; margin-right: var(--kda-inset, 0px); }
 .team-grid.measuring-kda > .info-row > .label { flex: none; width: max-content; }

@@ -4,7 +4,7 @@ const { isPrimaryButtonDown, raiseOverlay } = require('./foreground.cjs');
 const { loadCardLayout, saveCardLayout, isValidTextSize, isValidOpggSection, isValidMainSection, areValidHealthThresholds, isValidTeamWidth, isValidEventLayout, isValidEventTypes } = require('./card-layout.cjs');
 const { nearestFreeBounds } = require('./card-placement.cjs');
 const { leagueRegion } = require('./companion-data.cjs');
-const { readPlayerProfile } = require('./private-backend.cjs');
+const { createTeamProfiles } = require('./team-profiles.cjs');
 const { beginnerGoal } = require('./beginner-goals.cjs');
 const { t, locale } = require('./locale.cjs');
 
@@ -32,7 +32,7 @@ function fittedHeight(card) {
   return card.expanded ? card.contentHeight ?? card.height : headerHeight;
 }
 
-function createCardWindows(onToggleOverlay, showPlayerProfile) {
+function createCardWindows(onToggleOverlay) {
   const layoutPath = join(app.getPath('userData'), 'card-positions.json');
   const savedLayout = loadCardLayout(layoutPath);
   const { positions, folded, hiddenCards } = savedLayout;
@@ -60,7 +60,8 @@ function createCardWindows(onToggleOverlay, showPlayerProfile) {
   const teamCard = cardsById.get('team');
   teamCard.preferredWidth = savedLayout.appearance.teamWidth;
   let clickRegions = [];
-  const profileRegion = leagueRegion();
+  const supportsProfiles = leagueRegion() === 'kr';
+  let profileSignal, prefetch;
   const stack = [...cards]; // Back to front, updated whenever a window is raised.
   let game;
   let data;
@@ -97,7 +98,7 @@ function createCardWindows(onToggleOverlay, showPlayerProfile) {
         };
       })];
     }));
-    return { ...teams, ...matchActivity, profileLinks: profileRegion === 'kr' };
+    return { ...teams, ...matchActivity, supportsProfiles };
   }
 
   function updateHealth(observations) {
@@ -222,27 +223,6 @@ function createCardWindows(onToggleOverlay, showPlayerProfile) {
       region.every(value => Number.isFinite(value) && value >= 0 && value <= 4096));
   }
 
-  function profileRow(event, id) {
-    if (event.sender !== teamCard.win.webContents || event.senderFrame !== teamCard.win.webContents.mainFrame ||
-        !game || !teamCard.win.isVisible() || typeof id !== 'string' || !/^[^#\r\n]+#[^#\s]+$/.test(id)) return;
-    const { allies = [], opponents = [] } = data?.team ?? {};
-    return allies.find(row => !row.bot && row.playerId === id) ??
-      opponents.find(row => !row.bot && row.playerId === id);
-  }
-
-  function openProfile(event, id) {
-    if (profileRegion !== 'kr') return;
-    const row = profileRow(event, id);
-    if (row) showPlayerProfile(id, { key: row.championKey, name: row.name });
-  }
-
-  function readProfile(event, id) {
-    const row = profileRow(event, id);
-    if (row) return profileRegion === 'kr'
-      ? readPlayerProfile(id, { key: row.championKey, name: row.name })
-      : t('Oracle 전적 조회는 KR 서버만 지원합니다', 'Oracle profile lookup supports the KR server only');
-  }
-
   function updateInput() {
     const cursor = game ? screen.getCursorScreenPoint() : undefined;
     for (const card of cards) publishCardCursor(card, cursor);
@@ -310,7 +290,7 @@ function createCardWindows(onToggleOverlay, showPlayerProfile) {
     }
   }
 
-  function update(match, nextData, nextEnabled) {
+  function update(match, nextData, nextEnabled, signal) {
     if (match) {
       const { left, top, right, bottom } = match.rect;
       const a = screen.screenToDipPoint({ x: left, y: top });
@@ -322,6 +302,17 @@ function createCardWindows(onToggleOverlay, showPlayerProfile) {
     const changed = data !== nextData || enabled !== nextEnabled;
     data = nextData;
     enabled = nextEnabled;
+    if (supportsProfiles && teamCard.ready) {
+      const newMatch = profileSignal !== signal;
+      if (newMatch) {
+        profileSignal = signal;
+        teamCard.win.webContents.send('team-profile', null);
+        prefetch = signal && createTeamProfiles(signal, (id, result) => {
+          teamCard.win.webContents.send('team-profile', id, result);
+        });
+      }
+      if ((newMatch || changed) && data?.team) prefetch?.(data.team);
+    }
     for (const card of cards) {
       if (changed) publish(card);
       layout(card);
@@ -435,8 +426,6 @@ function createCardWindows(onToggleOverlay, showPlayerProfile) {
   ipcMain.on('card-visibility-toggle', onVisibility);
   ipcMain.on('card-section', onSection);
   ipcMain.on('team-click-regions', onClickRegions);
-  ipcMain.on('team-open-profile', openProfile);
-  ipcMain.handle('team-read-profile', readProfile);
   const inputTimer = setInterval(updateInput, 16);
   return {
     main: main.win,
@@ -471,8 +460,6 @@ function createCardWindows(onToggleOverlay, showPlayerProfile) {
       ipcMain.off('card-visibility-toggle', onVisibility);
       ipcMain.off('card-appearance-change', onAppearance);
       ipcMain.off('team-click-regions', onClickRegions);
-      ipcMain.off('team-open-profile', openProfile);
-      ipcMain.removeHandler('team-read-profile');
       ipcMain.off('card-content-size', onContentSize);
       clearInterval(inputTimer);
       ipcMain.off('card-action', onAction);

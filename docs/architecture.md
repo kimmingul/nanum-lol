@@ -28,12 +28,12 @@ flowchart LR
 | 게임 및 정적 정보 | `src/champion.cjs`, `src/visuals.cjs` | `127.0.0.1:2999` 게임 데이터와 Riot Data Dragon 카탈로그를 결합 |
 | 화면 관측 | `src/visible-health.cjs`, `src/visible-health.ps1` | Windows 화면에서 확인 가능한 체력과 내 주문 재사용 상태를 분석 |
 | 초보 코칭 | `src/beginner-goals.cjs`, `src/next-items.cjs`, `src/match-review.cjs` | 역할별 목표, 아이템 후보 이유, 관측한 경기 지표의 복기 |
-| 경기 도우미 | `src/companion-window.cjs`, `src/companion.html`, `src/companion.js` | PC에서 렌더링하는 프로필·복기·픽 도우미·패치·포지션별 승률 |
+| 경기 도우미 | `src/companion-window.cjs`, `src/companion.html`, `src/companion.js` | PC에서 렌더링하는 복기·픽 도우미·패치·포지션별 승률 |
 | 원격 API | `src/private-backend.cjs`, `server/main.cjs`, `server/meta.cjs` | SSH 터널, Riot 프로필 JSON, 경기 수집과 통계 집계 |
 
 ## 서버와 로컬의 경계
 
-서버가 웹페이지를 제공하지 않습니다. 팀 현황에서 Riot ID를 클릭하면 **PC에 포함된 HTML**을 Electron에서 열고, 조회 결과만 서버에서 가져옵니다. 화면 프레임과 로컬 복기 기록은 백엔드로 전송하지 않습니다. 프로필 조회에는 Riot ID와 현재 챔피언 식별 정보가 전달됩니다. 상대 프로필을 열기 위해 게임이 숨긴 ID를 복원하지 않습니다.
+KR 백엔드가 연결되어 있으면 경기 시작 시 양 팀 플레이어의 공개된 Riot ID와 현재 챔피언 식별 정보를 백엔드에 자동으로 전송합니다. 봇과 게임이 숨긴 ID는 조회하지 않습니다. 화면 프레임과 로컬 복기 기록은 백엔드로 전송하지 않습니다. 팀 현황에서 Riot ID나 챔피언 이름·초상화에 마우스를 올리면 해당 경기에서 미리 조회한 정보를 표시합니다.
 
 로컬 경기 API는 경기 상황, 공개된 팀 정보와 이벤트를 제공합니다. 화면 인식은 확인된 값만 표시합니다. 상대의 비공개 정보나 정확한 팀 누적 골드를 만들어내지 않습니다. 앱은 자동 구매나 게임 입력 자동화를 하지 않습니다.
 

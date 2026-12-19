@@ -28,28 +28,16 @@ const visibility = byId('card-visibility');
 const team = params.get('card') === 'team';
 const tooltip = byId('card-tooltip');
 let cardCursor;
-let profileLinks;
+let supportsProfiles;
+const profiles = new Map();
 let clickedBonus;
 let hoveredProfile;
 let tooltipText, tooltipDays;
 let profileLeaveTimer, matchDetail;
 
-function profileTooltip(target) {
-  const id = target.dataset.profileHover;
-  if (hoveredProfile?.id !== id) {
-    const request = { id };
-    hoveredProfile = request;
-    setTimeout(async () => {
-      if (hoveredProfile !== request) return;
-      try {
-        request.summary = (await window.championCard.readProfile(id)) || t('전적을 조회할 수 없습니다', 'Unable to load match history');
-      } catch {
-        request.summary = t('전적을 조회할 수 없습니다', 'Unable to load match history');
-      }
-      if (hoveredProfile === request) updateTooltip();
-    }, 400);
-  }
-  return hoveredProfile.summary ?? t('전적 조회 중…', 'Loading match history…');
+function profileTooltip(id) {
+  if (!supportsProfiles) return t('전적 조회는 KR 서버만 지원합니다', 'Profile lookup supports the KR server only');
+  return profiles.get(id) ?? t('전적 조회 중…', 'Loading match history…');
 }
 window.championCard.onCardCursor(cursor => {
   cardCursor = cursor;
@@ -57,12 +45,20 @@ window.championCard.onCardCursor(cursor => {
 });
 window.addEventListener('resize', updateTooltip);
 if (team) {
-  details.addEventListener('click', event => {
-    const profile = event.target.closest('[data-profile-id]');
-    if (profile) {
-      window.championCard.openProfile(profile.dataset.profileId);
+  window.championCard.onTeamProfile((id, result) => {
+    if (id === null) {
+      profiles.clear();
+      clearTimeout(profileLeaveTimer);
+      profileLeaveTimer = undefined;
+      hoveredProfile = undefined;
+      tooltipDays = undefined;
+      tooltip.hidden = true;
       return;
     }
+    profiles.set(id, result);
+    if (hoveredProfile === id) updateTooltip();
+  });
+  details.addEventListener('click', event => {
     const button = event.target.closest('[data-bonus-id]');
     if (!button) return;
     clickedBonus = clickedBonus === button.dataset.bonusId ? undefined : button.dataset.bonusId;
@@ -86,7 +82,7 @@ function updateTooltip() {
       profileLeaveTimer = undefined;
       return;
     }
-    if (target?.dataset.profileHover !== hoveredProfile?.id) {
+    if (!target?.dataset.profileHover && !clickedBonus) {
       profileLeaveTimer ??= setTimeout(() => {
         profileLeaveTimer = undefined;
         tooltip.hidden = true;
@@ -97,15 +93,15 @@ function updateTooltip() {
   }
   clearTimeout(profileLeaveTimer);
   profileLeaveTimer = undefined;
-  if (!target?.dataset.profileHover) hoveredProfile = undefined;
+  hoveredProfile = target?.dataset.profileHover;
   if (!target) {
     tooltip.hidden = true;
     return;
   }
-  const profile = target.dataset.profileHover;
-  const result = profile ? profileTooltip(target) : clickedBonus ? target.dataset.bonusDetail : target.dataset.hoverName;
-  const name = profile ? `${profile}\n${result.summary ?? result}` : result;
-  const days = profile ? result.days : undefined;
+  const result = hoveredProfile ? profileTooltip(hoveredProfile) : clickedBonus ? target.dataset.bonusDetail : target.dataset.hoverName;
+  const pending = result.pending ? t('\n최근 경기 순차 조회 중…', '\nLoading recent matches in sequence…') : '';
+  const name = hoveredProfile ? `${hoveredProfile}\n${result.summary ?? result}${pending}` : result;
+  const days = hoveredProfile ? result.days : undefined;
   if (tooltipText !== name || tooltipDays !== days) {
     tooltipText = name;
     tooltipDays = days;
@@ -331,7 +327,7 @@ function reportSize() {
   const scale = bodyHeight ? Math.min(1, Math.max(0, window.innerHeight - chromeHeight) / bodyHeight) : 1;
   details.style.transform = scale < 1 ? `scale(${scale})` : '';
   if (team) {
-    const regions = Array.from(details.querySelectorAll('[data-bonus-id], [data-profile-id]'), button => {
+    const regions = Array.from(details.querySelectorAll('[data-bonus-id]'), button => {
       const { left, top, right, bottom } = button.getBoundingClientRect();
       return [left, top, right, bottom].map(Math.round);
     }).filter(([left, top, right, bottom]) => left < right && top < bottom);
@@ -522,8 +518,8 @@ function teamHeader(side, totals) {
   return header;
 }
 
-function renderTeam({ allies, opponents, seconds, events, teamSummary, profileLinks: links }) {
-  profileLinks = links;
+function renderTeam({ allies, opponents, seconds, events, teamSummary, supportsProfiles: supported }) {
+  supportsProfiles = supported;
   const grid = byId('rows');
   grid.classList.add('team-grid');
   const content = document.createDocumentFragment();
@@ -646,20 +642,12 @@ function infoRow(entry, seconds, bonusId) {
   label.append(heading);
   if (entry.bot) {
     label.append(text('dd', t('봇', 'Bot'), 'player-profile'));
-  } else if (typeof entry.playerId === 'string' && /^[^#\r\n]+#[^#\s]+$/.test(entry.playerId)) {
+  } else if (typeof entry.playerId === 'string' && /^[^#\p{Cc}]{1,40}#[^#\s\p{Cc}]{1,12}$/u.test(entry.playerId)) {
     name.dataset.profileHover = entry.playerId;
     const portrait = row.querySelector(':scope > img');
     if (portrait) portrait.dataset.profileHover = entry.playerId;
-    const identity = text('dd', '', 'player-profile');
-    if (profileLinks) {
-      const button = text('button', entry.playerId, 'profile-link');
-      button.type = 'button';
-      button.dataset.profileId = entry.playerId;
-      button.setAttribute('aria-label', t(`${entry.playerId} Riot 프로필 보기`, `View ${entry.playerId} Riot profile`));
-      identity.append(button);
-    } else {
-      identity.textContent = entry.playerId;
-    }
+    const identity = text('dd', entry.playerId, 'player-profile');
+    identity.dataset.profileHover = entry.playerId;
     label.append(identity);
   }
   const descriptionText = (beginnerMode && entry.beginnerDescription) || entry.description;

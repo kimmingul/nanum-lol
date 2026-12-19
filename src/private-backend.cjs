@@ -89,9 +89,9 @@ async function readMeta(role, champion, patch, signal) {
   }
 }
 
-async function readPlayerProfile(id, champion) {
+async function readPlayerProfile(id, champion, signal) {
   try {
-    return await request('/v1/profile', { id, champion: champion?.key > 0 ? champion.key : undefined, name: champion?.name, lang: locale() });
+    return await request('/v1/profile', { id, champion: champion?.key, name: champion?.name, lang: locale() }, signal);
   } catch {
     return t('Oracle 전적 서버에 연결하지 못했습니다', 'Could not connect to the Oracle profile server');
   }

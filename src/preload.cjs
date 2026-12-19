@@ -16,11 +16,8 @@ contextBridge.exposeInMainWorld('championCard', {
   reportTeamClickRegions(regions) {
     ipcRenderer.send('team-click-regions', regions);
   },
-  openProfile(id) {
-    ipcRenderer.send('team-open-profile', id);
-  },
-  readProfile(id) {
-    return ipcRenderer.invoke('team-read-profile', id);
+  onTeamProfile(receive) {
+    ipcRenderer.on('team-profile', (_event, id, profile) => receive(id, profile));
   },
   toggleVisibility(id) {
     ipcRenderer.send('card-visibility-toggle', id);

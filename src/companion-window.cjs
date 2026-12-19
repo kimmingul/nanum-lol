@@ -1,25 +1,17 @@
 const { BrowserWindow, dialog, ipcMain, shell } = require('electron');
 const { basename, join } = require('node:path');
 const { patchData, tierList, currentPick, prepBuild } = require('./companion-data.cjs');
-const { readPlayerProfile } = require('./private-backend.cjs');
 const { t, locale } = require('./locale.cjs');
 
 function createCompanionWindow(history) {
   let win;
   let manualLockfile;
-  let profile;
   const channel = 'companion-request';
   ipcMain.handle(channel, async (event, action, value) => {
     if (event.sender !== win?.webContents || event.senderFrame !== win.webContents.mainFrame) return null;
     try {
       switch (action) {
         case 'history': return history.list();
-        case 'profile': {
-          if (!profile) return null;
-          const { id, champion } = profile;
-          const result = await readPlayerProfile(id, champion);
-          return { id, champion: champion.name, result };
-        }
         case 'patch': {
           const { expires, ...patch } = await patchData();
           return patch;
@@ -43,14 +35,13 @@ function createCompanionWindow(history) {
     }
   });
   async function show(view) {
-    if (view !== 'profile') profile = undefined;
     if (!win) {
       win = new BrowserWindow({ width: 780, height: 650, minWidth: 480, minHeight: 400, show: false,
         title: t('Nanum LoL — 경기 도우미', 'Nanum LoL — Match Companion'), autoHideMenuBar: true,
         webPreferences: { preload: join(__dirname, 'companion-preload.cjs') } });
       win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
       win.webContents.on('will-navigate', event => event.preventDefault());
-      win.on('closed', () => { win = undefined; profile = undefined; });
+      win.on('closed', () => { win = undefined; });
     }
     const opened = win;
     await opened.loadFile(join(__dirname, 'companion.html'), { query: { view, lang: locale() } });
@@ -58,10 +49,6 @@ function createCompanionWindow(history) {
   }
   return {
     show,
-    showProfile(id, champion) {
-      profile = { id, champion };
-      return show('profile');
-    },
     dispose() { ipcMain.removeHandler(channel); },
   };
 }

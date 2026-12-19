@@ -5,7 +5,7 @@ const dateLocale = locale === 'ko' ? 'ko-KR' : 'en-US';
 document.documentElement.lang = locale;
 document.title = t('Nanum LoL — 경기 도우미', 'Nanum LoL — Match Companion');
 const roleAliases = { middle: 'mid', bottom: 'adc', utility: 'support' };
-const views = ['review', 'prep', 'patch', 'tier', 'profile'];
+const views = ['review', 'prep', 'patch', 'tier'];
 let view, catalog, matches = [], buildRequest = 0, tierRequest = 0, checkingPick = false, lastPick;
 function node(tag, text) {
   const element = document.createElement(tag);
@@ -131,30 +131,11 @@ async function pollPick() {
     void loadBuild();
   } finally { checkingPick = false; }
 }
-async function loadProfile() {
-  message('profile-summary', t('Riot 프로필을 불러오는 중…', 'Loading Riot profile…'));
-  $('profile-matches').replaceChildren();
-  const data = await request('profile');
-  if (view !== 'profile') return;
-  if (!data?.result) return message('profile-summary', data?.error ?? t('선택한 프로필이 없습니다.', 'No profile selected.'));
-  $('profile-name').textContent = data.id;
-  const summary = data.result.summary ?? data.result;
-  $('profile-summary').replaceChildren(...summary.split('\n').map(line => node('p', line)));
-  const records = data.result.days?.flatMap(([date, games]) => games.map(game => ({ date, ...game })));
-  if (!records?.length) return;
-  const history = table('profile-matches', [t('날짜', 'Date'), t('결과', 'Result'), t('킬', 'Kills'), t('데스', 'Deaths'), t('어시스트', 'Assists')],
-    records.map(({ date, win, kills, deaths, assists }) => [date, win ? t('승', 'Win') : t('패', 'Loss'), kills, deaths, assists]),
-    t(`${data.champion} 최근 경기 · 한국 시간`, `${data.champion} recent matches · Korea time`));
-  for (let i = 0; i < records.length; i++) {
-    history.tBodies[0].rows[i].cells[1].className = records[i].win ? 'result-win' : 'result-loss';
-  }
-}
 async function show(next) {
   view = next;
   for (const id of views) $(id).hidden = id !== next;
   for (const tab of document.querySelectorAll('[data-view]')) tab.setAttribute('aria-pressed', String(tab.dataset.view === next));
   if (next === 'review') await loadHistory();
-  else if (next === 'profile') await loadProfile();
   else if (next === 'tier') await loadTier();
   else if (await loadCatalog() && view === next) {
     if (next === 'patch') showPatch();

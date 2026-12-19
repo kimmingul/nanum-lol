@@ -26,7 +26,7 @@ Starting with v0.1.4, the app displays Korean on Korean Windows and English on o
 | Champion, ability, rune, spell and item info | Yes. Uses game data and Riot static data | Not needed |
 | Team status, objectives, recent key events | Yes. Shown during the match | Not needed |
 | Beginner mode and local match review | Yes | Not needed |
-| Account level, tier, recent champion record, profile | Shown when a connection is configured | Required · KR |
+| Account level, tier, recent champion record | Visible Riot IDs on both teams are looked up automatically at match start. Hover over a Riot ID, champion name or portrait to see the summary while recent records load in sequence. | Required · KR |
 | Meta builds, win rates, matchups, win rate by position | Shown when a connection is configured and the patch has enough samples | Required · KR Solo Queue |
 
 The default download contains no production server address or SSH private key. The app does not estimate exact cumulative gold for both teams or health that is not visible on screen. Champion records are a sample of up to the last 20 Solo Queue matches, and the final item combinations in `Meta stats` are **not purchase order**.
