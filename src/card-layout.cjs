@@ -10,7 +10,7 @@ const eventNames = {
   get InhibKilled() { return t('억제기 파괴', 'Inhibitor destroyed'); },
 };
 const defaultEventTypes = Object.keys(eventNames);
-const defaultAppearance = { opacity: 30, background: '#0e141d', textSize: 100, healthWarning: 25, healthCritical: 10, healthPulse: true, beginnerMode: false, teamWidth: 680, eventColumns: 2, eventRows: 6, eventTypes: defaultEventTypes };
+const defaultAppearance = { opacity: 30, background: '#0e141d', textSize: 100, healthWarning: 25, healthCritical: 10, healthPulse: true, showLead: true, allyStar: true, enemyStar: true, beginnerMode: false, teamWidth: 680, eventColumns: 2, eventRows: 6, eventTypes: defaultEventTypes };
 const eventLayoutLimits = { eventColumns: 4, eventRows: 6 };
 const maxRecentEvents = eventLayoutLimits.eventColumns * eventLayoutLimits.eventRows;
 const legacyOpggCards = ['builds', 'rates', 'matchups'];
@@ -83,6 +83,9 @@ function loadCardLayout(path) {
         healthWarning: validThresholds ? healthWarning : defaultAppearance.healthWarning,
         healthCritical: validThresholds ? healthCritical : defaultAppearance.healthCritical,
         healthPulse: data?.appearance?.healthPulse !== false,
+        showLead: data?.appearance?.showLead !== false,
+        allyStar: data?.appearance?.allyStar !== false,
+        enemyStar: data?.appearance?.enemyStar !== false,
         beginnerMode: data?.appearance?.beginnerMode === true,
         teamWidth: isValidTeamWidth(data?.appearance?.teamWidth) ? data.appearance.teamWidth : defaultAppearance.teamWidth,
         eventColumns: !legacyEventDefaults && isValidEventLayout('eventColumns', data?.appearance?.eventColumns)

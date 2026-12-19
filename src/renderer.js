@@ -216,6 +216,10 @@ const textSizeValue = byId('text-size-value');
 const warningSlider = byId('health-warning');
 const criticalSlider = byId('health-critical');
 const pulseCheckbox = byId('health-pulse');
+const growthControls = document.querySelectorAll('[data-growth]');
+if (main) for (const input of growthControls) {
+  input.addEventListener('change', () => window.championCard.setAppearance(input.dataset.growth, input.checked));
+}
 const widthSlider = byId('team-width');
 const eventColumnSlider = byId('event-columns');
 const eventRowSlider = byId('event-rows');
@@ -269,7 +273,7 @@ if (main) {
 let beginnerMode = false;
 
 window.championCard.onAppearance(({ opacity: alpha, background, textSize: textPercent, healthWarning, healthCritical, healthPulse, teamWidth,
-  beginnerMode: beginner, eventColumns: columns, eventRows: rows, eventTypes: types }) => {
+  beginnerMode: beginner, eventColumns: columns, eventRows: rows, eventTypes: types, ...growth }) => {
   beginnerMode = beginner === true;
   eventTypes = types;
   eventColumns = columns;
@@ -278,6 +282,10 @@ window.championCard.onAppearance(({ opacity: alpha, background, textSize: textPe
   criticalPercent = healthCritical;
   const card = byId('overlay');
   card.classList.toggle('health-motion-off', !healthPulse);
+  for (const input of growthControls) {
+    input.checked = growth[input.dataset.growth] !== false;
+    card.classList.toggle(`hide-${input.dataset.growth}`, !input.checked);
+  }
   card.style.setProperty('--card-background', background);
   card.style.setProperty('--card-opacity', `${alpha}%`);
   card.style.setProperty('--text-scale', textPercent / 100);
@@ -665,6 +673,25 @@ function infoRow(entry, seconds, bonusId) {
     const icon = image(entry.icon, entry.name);
     if (entry.effect) icon.dataset.hoverName = `${entry.name}\n${entry.effect}`;
     row.append(icon);
+  }
+  if (team && entry.growth) {
+    const { lead, featured, detail } = entry.growth;
+    const ally = bonusId.startsWith('ally:');
+    row.classList.add(ally ? 'growth-ally' : 'growth-enemy');
+    if (lead) row.classList.add('growth-lead');
+    if (lead === 2) row.classList.add('growth-large');
+    const arrow = text('span', lead ? ally ? '◀' : '▶' : '=', 'growth-arrow');
+    const status = lead === 2 ? t('성장 크게 우세', 'Large growth lead') : lead ? t('성장 우세', 'Growth lead') : t('성장 대등', 'Even growth');
+    arrow.dataset.hoverName = `${status}\n${detail}`;
+    arrow.setAttribute('aria-label', status);
+    row.prepend(arrow);
+    if (featured) {
+      const badge = text('span', ally ? '♛' : '!', 'growth-star');
+      const title = ally ? t('아군 핵심', 'Ally standout') : t('적군 성장 주의', 'Enemy standout');
+      badge.dataset.hoverName = `${title}\n${detail}`;
+      badge.setAttribute('aria-label', title);
+      row.prepend(badge);
+    }
   }
   const label = document.createElement('div');
   label.className = 'label';

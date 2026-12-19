@@ -1,4 +1,5 @@
 const axios = require('axios');
+const { teamGrowth } = require('./team-growth.cjs');
 const { readFileSync } = require('node:fs');
 const { Agent } = require('node:https');
 const { join } = require('node:path');
@@ -103,7 +104,7 @@ function selectedRunes(fullRunes, catalog, version) {
   return [sections.keystone, sections.primary, sections.secondary, sections.shards, sections.other].flatMap(section =>
     (groups.get(section) ?? []).map((row, index) => index === 0 ? { ...row, section } : row));
 }
-async function loadChampion(signal, includeStats = false) {
+async function loadChampion(signal, includeStats, growthState) {
   const [{ data: active }, { data: roster }, { data: gameMode } = {}] = await Promise.all([
     game.get('activeplayer', { signal }),
     game.get('playerlist', { signal }),
@@ -234,6 +235,7 @@ async function loadChampion(signal, includeStats = false) {
     return { summary: Array.from(totals, ([name, values]) => [name, values.join(' / ') || '0']), details };
   }
   const team = { allies: [], opponents: [] };
+  const growth = teamGrowth(growthState, roster, player.team, positionOf, catalog.items, gameMode?.gameTime);
   const number = value => Number.isFinite(value) && value >= 0 ? Math.floor(value).toLocaleString(locale() === 'ko' ? 'ko-KR' : 'en-US') : '—';
   const statLabels = [
     ['attackDamage', t('공격', 'AD')], ['abilityPower', t('주문', 'AP')],
@@ -273,6 +275,7 @@ async function loadChampion(signal, includeStats = false) {
       name: champion?.name ?? member.championName ?? t('챔피언 미확인', 'Unknown champion'),
       observedName: member.championName ?? champion?.name,
       bot: member.isBot === true,
+      growth: growth.get(member),
       playerId: member.isBot === true ? undefined : riotId(member),
       championId: champion?.id,
       championKey: Number(champion?.key),

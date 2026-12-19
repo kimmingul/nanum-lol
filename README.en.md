@@ -23,6 +23,8 @@ Team status starts each match in **Compact** view with larger portraits, levels,
 
 At match start, Team status sends the server region and visible Riot IDs on both teams to OP.GG one at a time, skipping bots and hidden IDs. Compact shows tier and division beside K/D/A; Details overlays the emblem on the portrait. Gray means unranked; unknown ranks have no badge. Ranks may lag behind due to OP.GG updates and the app's 30-minute cache.
 
+After three minutes, blue (ally) and red (enemy) arrows mark a same-role growth lead sustained for at least ten seconds. Equipment value, levels and combat stats inform the comparison, not a fight prediction. `=` means even; no mark means undecided. Crowns and warning signs highlight up to two standouts per team. Hover for details or disable each of the three indicators independently in Settings.
+
 Starting with v0.1.4, the app displays Korean on Korean Windows and English on other Windows display languages.
 
 | Feature | App only | Separate Riot backend |

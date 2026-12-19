@@ -363,7 +363,7 @@ function createCardWindows(onToggleOverlay) {
       if (!isValidEventLayout(key, value)) return;
     } else if (key === 'eventTypes') {
       if (!isValidEventTypes(value)) return;
-    } else if (key === 'healthPulse' || key === 'beginnerMode') {
+    } else if (['healthPulse', 'beginnerMode', 'showLead', 'allyStar', 'enemyStar'].includes(key)) {
       if (typeof value !== 'boolean') return;
     } else if (key === 'healthWarning' || key === 'healthCritical') {
       const { healthWarning, healthCritical } = savedLayout.appearance;

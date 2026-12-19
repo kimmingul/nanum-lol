@@ -79,7 +79,7 @@ async function start() {
   async function identify(session) {
     session.busy = true;
     try {
-      const result = await loadChampion(session.controller.signal, enabled);
+      const result = await loadChampion(session.controller.signal, enabled, session.growth ??= new Map());
       if (current !== session) return;
       if (JSON.stringify(card) !== JSON.stringify(result)) card = result;
       status = result ? t(`내 챔피언: ${result.name}`, `My champion: ${result.name}`) :
