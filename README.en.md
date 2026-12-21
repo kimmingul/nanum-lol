@@ -10,7 +10,7 @@
 
 <img src="docs/assets/team-en.png" alt="Compact view: allied Quinn and enemy Lux lead in their roles, while the two supports are even." width="680">
 
-*Compact view in [v0.1.9](https://github.com/kimmingul/nanum-lol/releases/tag/v0.1.9), captured with sample data.*
+*Compact view in [v0.1.10](https://github.com/kimmingul/nanum-lol/releases/tag/v0.1.10), captured with sample data.*
 
 The center arrows point toward the player who’s ahead in each role. After **three minutes**, the app compares item value, levels, kill participation and other stats. A lead must hold for **at least ten seconds** before it appears.
 
@@ -22,6 +22,12 @@ The center arrows point toward the player who’s ahead in each role. After **th
 
 Hover over a marker to see the reasons. In **Settings**, you can turn off arrows, crowns and warnings separately. The comparison excludes rank and current health and does not predict who will win a fight.
 
+### Items and health in Compact mode
+
+- **Below K/D/A**, hover over any of the six item slots or the trinket to see its name, effects and stack count.
+- **Sett’s gray `65%(?)`** is his last observed health, not his current health. Hover to see its age. It clears after 30 seconds or on death and updates when he comes back into view.
+- **Rank badges** stay in the same column while loading. The app retries once after a temporary network error.
+
 ## Getting started
 
 1. Download `Nanum-LoL-*-win-x64-setup.exe` from the release and install it. Installation requires administrator approval; afterwards, run **Nanum LoL** from the Start menu as a regular user.
@@ -32,8 +38,6 @@ Hover over a marker to see the reasons. In **Settings**, you can turn off arrows
 Team status starts each match in **Compact** view with larger portraits, levels, K/D/A and observed health or respawn timers. Select **Details** for items, stats and recent events, or **Fold** to show only the title bar.
 
 At match start, Team status sends the server region and visible Riot IDs on both teams to OP.GG one at a time, skipping bots and hidden IDs. Compact shows tier and division beside K/D/A; Details overlays the emblem on the portrait. Gray means unranked, `···` means loading and `?` means unavailable. Ranks may lag behind due to OP.GG updates and the app's 30-minute cache.
-
-Compact mode shows six item slots and a trinket below K/D/A. Hover over an item for details. Gray `85%(?)` shows the last observed enemy health, not current health. Hover to see its age. It clears after 30 seconds or on death.
 
 The app uses Korean when the Windows display language is Korean and English otherwise.
 
