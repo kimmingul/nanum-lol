@@ -61,9 +61,14 @@ function winRate({ wins, losses }) {
   return t(`승률 ${rate}% (${wins}승 ${losses}패)`, `Win rate ${rate}% (${wins}W ${losses}L)`);
 }
 
-function renderRank(slot, rank) {
+function renderRank(slot) {
+  const profile = profiles.get(slot.dataset.profileHover);
+  const rank = profile?.soloRank;
+  if (!rank) {
+    slot.textContent = supportsProfiles && !profile ? '···' : '?';
+    return;
+  }
   slot.replaceChildren();
-  if (!rank) return;
   const file = rank.tier === 'UNRANKED' ? 'unranked.svg' : `${rank.tier.toLowerCase()}.png`;
   const icon = image({ src: `ranks/${file}` }, rank.tier);
   icon.className = 'rank-icon';
@@ -108,7 +113,7 @@ if (team) {
     }
     profiles.set(id, result);
     for (const slot of details.querySelectorAll('.rank-badge')) {
-      if (slot.dataset.profileHover === id) renderRank(slot, result.soloRank);
+      if (slot.dataset.profileHover === id) renderRank(slot);
     }
     if (hoveredProfile === id) updateTooltip();
   });
@@ -130,6 +135,11 @@ function updateTooltip() {
   if (!target) {
     tooltip.hidden = true;
     return;
+  }
+  if (target.dataset.lastSeen) {
+    const seconds = Math.floor((Date.now() - Number(target.dataset.lastSeen)) / 1000);
+    const value = target.dataset.percent;
+    target.dataset.hoverName = t(`마지막 확인: ${seconds}초 전 · 체력 ${value}%`, `Last seen ${seconds}s ago · Health ${value}%`);
   }
   const name = hoveredProfile ? `${hoveredProfile}\n${profileTooltip(hoveredProfile)}` :
     clickedBonus ? target.dataset.bonusDetail : target.dataset.hoverName;
@@ -629,8 +639,24 @@ function renderDetails(data) {
   updateTooltip();
 }
 
+function appendItems(group, inventory, names, afterSpells) {
+  if (!inventory) return;
+  for (const [index, item] of inventory.entries()) {
+    const slot = item.slot ?? index;
+    if (compact && (slot < 0 || slot > 6)) continue;
+    const name = item.key ? `${item.name} ${item.key}` : item.name;
+    const icon = image(item.icon, name);
+    icon.dataset.hoverName = item.effect ? `${name}\n${item.effect}` : name;
+    if (compact) icon.style.gridColumn = String(slot + 1);
+    if (!index && afterSpells) icon.classList.add('first-item');
+    group.append(icon);
+    names?.push(name);
+  }
+}
+
 function updateRespawns() {
   const now = Date.now();
+  if (cardCursor && !tooltip.hidden && document.elementFromPoint(cardCursor.x, cardCursor.y)?.dataset.lastSeen) updateTooltip();
   for (const element of document.querySelectorAll('[data-respawn]')) {
     const seconds = Math.ceil((Number(element.dataset.respawn) - now) / 1000);
     const status = compact
@@ -717,6 +743,13 @@ function infoRow(entry, seconds, bonusId) {
     const health = text('span', `${entry.health}%${compact ? '' : marker}`, 'row-health');
     health.setAttribute('aria-label', t(`화면 체력 약 ${entry.health}%${marker}`, `On-screen health about ${entry.health}%${marker}`));
     label.lastElementChild.append(health);
+  } else if (entry.lastHealth) {
+    const { percent, at } = entry.lastHealth;
+    const health = text('span', `${percent}%(?)`, 'row-health last-health');
+    health.dataset.lastSeen = at;
+    health.dataset.percent = percent;
+    health.dataset.hoverName = '';
+    label.lastElementChild.append(health);
   }
   if (entry.bot && !compact) {
     label.append(text('dd', t('봇', 'Bot'), 'player-profile'));
@@ -774,14 +807,7 @@ function infoRow(entry, seconds, bonusId) {
       group.append(icon);
       names.push(pick.name);
     }
-    for (const [index, item] of (entry.inventory ?? []).entries()) {
-      const name = item.key ? `${item.name} ${item.key}` : item.name;
-      const icon = image(item.icon, name);
-      icon.dataset.hoverName = item.effect ? `${name}\n${item.effect}` : name;
-      if (index === 0 && entry.picks?.length) icon.classList.add('first-item');
-      group.append(icon);
-      names.push(name);
-    }
+    appendItems(group, entry.inventory, names, entry.picks?.length);
     group.setAttribute('aria-label', names.join(', '));
     label.append(group);
   }
@@ -790,7 +816,7 @@ function infoRow(entry, seconds, bonusId) {
   if (playerId && (compact || entry.icon)) {
     const badge = text('span', '', 'rank-badge');
     badge.dataset.profileHover = playerId;
-    renderRank(badge, profiles.get(playerId)?.soloRank);
+    renderRank(badge);
     if (compact) row.append(badge);
     else row.prepend(badge);
   }
@@ -799,6 +825,12 @@ function infoRow(entry, seconds, bonusId) {
     stat.className = 'stat';
     stat.append(text('strong', entry.value));
     if (!compact) stat.append(text('span', entry.note));
+    if (compact && entry.inventory?.length) {
+      const items = document.createElement('div');
+      items.className = 'compact-items';
+      appendItems(items, entry.inventory);
+      stat.append(items);
+    }
     if (entry.scores) {
       const { cs, vision } = entry.scores;
       const fields = [];

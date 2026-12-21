@@ -31,7 +31,9 @@ Hover over a marker to see the reasons. In **Settings**, you can turn off arrows
 
 Team status starts each match in **Compact** view with larger portraits, levels, K/D/A and observed health or respawn timers. Select **Details** for items, stats and recent events, or **Fold** to show only the title bar.
 
-At match start, Team status sends the server region and visible Riot IDs on both teams to OP.GG one at a time, skipping bots and hidden IDs. Compact shows tier and division beside K/D/A; Details overlays the emblem on the portrait. Gray means unranked; unknown ranks have no badge. Ranks may lag behind due to OP.GG updates and the app's 30-minute cache.
+At match start, Team status sends the server region and visible Riot IDs on both teams to OP.GG one at a time, skipping bots and hidden IDs. Compact shows tier and division beside K/D/A; Details overlays the emblem on the portrait. Gray means unranked, `···` means loading and `?` means unavailable. Ranks may lag behind due to OP.GG updates and the app's 30-minute cache.
+
+Compact mode shows six item slots and a trinket below K/D/A. Hover over an item for details. Gray `85%(?)` shows the last observed enemy health, not current health. Hover to see its age. It clears after 30 seconds or on death.
 
 The app uses Korean when the Windows display language is Korean and English otherwise.
 

@@ -74,6 +74,7 @@ function createCardWindows(onToggleOverlay) {
   let interactive;
   let mainSection = savedLayout.mainSection;
   let visibleHealth = new Map();
+  const lastEnemyHealth = new Map();
   let healthTiers = new Map();
   let matchActivity;
 
@@ -94,8 +95,10 @@ function createCardWindows(onToggleOverlay) {
         const hudKey = row.self ? 'self' : side === 'allies' && plateKey ? `hud:${name}` : '';
         const key = Number.isInteger(visibleHealth.get(hudKey)) ? hudKey : plateKey;
         const percent = visibleHealth.get(key);
+        const last = side === 'opponents' && !visibleHealth.has(key) && lastEnemyHealth.get(key);
         return row.tone === 'dead' ? row : {
           ...row, health: Number.isInteger(percent) ? percent : null,
+          lastHealth: last || undefined,
           pulseTier: healthTiers.get(key)?.confirmed ?? 0,
           picks: row.self ? row.picks.map(pick => visibleHealth.has(`spell:${pick.key}`) ? { ...pick, coolingDown: true } : pick) : row.picks,
         };
@@ -117,6 +120,26 @@ function createCardWindows(onToggleOverlay) {
       if (!next.has(key)) next.set(key, percent);
       else if (next.get(key) !== percent) next.set(key, null);
     }
+    const now = Date.now();
+    let expired = false;
+    for (const [key, last] of lastEnemyHealth) {
+      if (now - last.at >= 30_000) {
+        lastEnemyHealth.delete(key);
+        expired = true;
+      }
+    }
+    for (const row of data?.team?.opponents ?? []) {
+      const key = `enemy:${nameKey(row.observedName)}`;
+      const percent = next.get(key);
+      if (row.tone === 'dead' || percent === null) {
+        next.delete(key);
+        if (lastEnemyHealth.delete(key)) expired = true;
+      } else if (Number.isInteger(percent)) {
+        const last = lastEnemyHealth.get(key);
+        if (last?.percent === percent) last.at = now;
+        else lastEnemyHealth.set(key, { percent, at: now });
+      }
+    }
     const { healthWarning, healthCritical } = savedLayout.appearance;
     const nextTiers = new Map();
     let pulseChanged = false;
@@ -129,7 +152,7 @@ function createCardWindows(onToggleOverlay) {
       nextTiers.set(key, { candidate, confirmed });
     }
     healthTiers = nextTiers;
-    if (!pulseChanged && next.size === visibleHealth.size && [...next].every(([key, percent]) => visibleHealth.get(key) === percent)) return;
+    if (!expired && !pulseChanged && next.size === visibleHealth.size && [...next].every(([key, percent]) => visibleHealth.get(key) === percent)) return;
     visibleHealth = next;
     publish(cardsById.get('team'));
   }
@@ -316,6 +339,9 @@ function createCardWindows(onToggleOverlay) {
     enabled = nextEnabled;
     if (newMatch) {
       matchSignal = signal;
+      visibleHealth.clear();
+      lastEnemyHealth.clear();
+      healthTiers.clear();
       teamMode = 'compact';
       teamCard.folded = false;
       clickRegions = [];
@@ -325,7 +351,16 @@ function createCardWindows(onToggleOverlay) {
         teamCard.win.webContents.send('team-profile', id, result);
       }, profileRegion) : undefined;
     }
-    if (changed && data?.team) prefetch?.(data.team);
+    if (changed && data?.team) {
+      for (const row of data.team.opponents) {
+        if (row.tone !== 'dead') continue;
+        const key = `enemy:${nameKey(row.observedName)}`;
+        lastEnemyHealth.delete(key);
+        visibleHealth.delete(key);
+        healthTiers.delete(key);
+      }
+      prefetch?.(data.team);
+    }
     for (const card of cards) {
       if (changed) publish(card);
       layout(card);

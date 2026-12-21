@@ -207,6 +207,7 @@ async function loadChampion(signal, includeStats, growthState) {
     return (member.items ?? []).filter(item => item.itemID > 0).map(item => {
       const detail = catalog.items[item.itemID];
       return {
+        slot: item.slot,
         name: detail?.name ?? item.displayName ?? `#${item.itemID}`,
         key: item.count > 1 ? `×${item.count}` : '',
         icon: gameIcon(version, 'item', `${item.itemID}.png`),

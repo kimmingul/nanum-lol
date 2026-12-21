@@ -41,13 +41,21 @@ function createTeamProfiles(signal, publish, region) {
     publish(id, { level, soloRank, champion });
   }
 
-  async function load(player) {
+  async function load(player, retry = true) {
     if (signal.aborted) return;
     try {
       if (!blocked) player.profile = await lookup(region, player.id, signal);
     } catch (error) {
       if (signal.aborted) return;
-      if ([403, 429].includes(error.response?.status)) blocked = true;
+      const status = error.response?.status;
+      if ([403, 429].includes(status)) blocked = true;
+      const transient = [408, 500, 502, 503, 504].includes(status) ||
+        ['ECONNABORTED', 'ETIMEDOUT', 'ECONNRESET', 'EAI_AGAIN'].includes(error.code);
+      if (retry && transient && !blocked) {
+        // Retry once after the rest of the roster, keeping the same request spacing.
+        queue = queue.then(() => load(player, false));
+        return;
+      }
       if (!axios.isAxiosError(error)) console.warn('Could not parse OP.GG profile:', error.name);
     }
     if (signal.aborted) return;
