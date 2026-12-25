@@ -572,6 +572,26 @@ function teamHeader(side, totals) {
   return header;
 }
 
+// Fit the actual localized text (including the self badge) without changing row height.
+const compactFit = team && new ResizeObserver(entries => {
+  const sizes = entries.map(({ target, contentRect }) => {
+    const name = target.querySelector('.row-name');
+    const meta = target.querySelector('.compact-meta');
+    const width = contentRect.width;
+    const size = parseFloat(getComputedStyle(name).fontSize);
+    return { name, meta, width, size, natural: name.offsetWidth, stats: meta.offsetWidth };
+  });
+  for (const { name, meta, width, size, natural, stats } of sizes) {
+    if (!width || !natural) continue;
+    const font = Math.max(13, Math.min(17, Math.floor(size * width / natural)));
+    name.style.fontSize = `${font}px`;
+    meta.style.scale = `${Math.min(1, width / stats)} 1`;
+  }
+  for (const { name, width } of sizes) {
+    if (width) name.style.scale = `${Math.min(1, (width - 1) / name.offsetWidth)} 1`;
+  }
+});
+
 function renderTeam({ allies, opponents, seconds, events, teamSummary, supportsProfiles: supported }) {
   supportsProfiles = supported;
   const grid = byId('rows');
@@ -608,8 +628,12 @@ function renderTeam({ allies, opponents, seconds, events, teamSummary, supportsP
     feed.append(columns);
     content.append(feed);
   }
+  compactFit.disconnect();
   grid.replaceChildren(content);
   grid.hidden = false;
+  if (compact) {
+    for (const label of grid.querySelectorAll('.label')) compactFit.observe(label);
+  }
   updateRespawns();
   updateTooltip();
 }
@@ -730,7 +754,12 @@ function infoRow(entry, seconds, bonusId) {
   heading.append(name);
   label.append(heading);
   if (compact) {
-    const meta = text('dd', `Lv. ${entry.level}`, 'compact-meta');
+    const meta = document.createElement('dd');
+    meta.className = 'compact-meta';
+    const level = text('span', entry.level, 'compact-level');
+    level.dataset.hoverName = t(`챔피언 레벨 ${entry.level}`, `Champion level ${entry.level}`);
+    level.setAttribute('aria-label', level.dataset.hoverName);
+    meta.append(level);
     if (entry.tone === 'dead') {
       const timer = text('span', t('사망', 'Dead'), 'row-status');
       if (Number.isFinite(entry.respawnAt)) timer.dataset.respawn = entry.respawnAt;

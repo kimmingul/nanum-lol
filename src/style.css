@@ -149,10 +149,16 @@ dd { margin: 0; color: #ccd6e5; font-size: calc(11px * var(--text-scale)); }
 .compact .enemy-team { flex-direction: row-reverse; }
 .compact .team-grid > .info-row { padding: 5px; gap: clamp(3px, .75vw, 5px); margin-top: 4px; }
 .compact .team-grid .game-icon { width: clamp(32px, 7.2vw, 48px); height: auto; aspect-ratio: 1; border-radius: 8px; }
-.compact .row-name { font-size: min(3.3vw, 22px * var(--text-scale)); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.compact .team-grid dt { height: clamp(17px, 3vw, 20px); align-items: center; }
+.compact .row-name { flex: none; font-size: 17px; line-height: 1.1; white-space: nowrap; transform-origin: left; }
+.compact .info-row:nth-child(even) :is(.row-name, .compact-meta) { transform-origin: right; }
+.compact .compact-level { color: #ffda83; background: #efbd4721; border-radius: 5px; padding: 0 3px;
+  font-size: min(3.7vw, 25px); line-height: 1.06; font-weight: 800; font-variant-numeric: tabular-nums; }
 .compact .self-badge { font-size: .8em; }
-.compact-meta { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: .55em; margin-top: 2px; font-size: min(2.9vw, 18px * var(--text-scale)); line-height: 1.15; font-weight: 600; }
+.compact-meta { display: flex; align-items: center; width: max-content; transform-origin: left; margin-top: 2px; line-height: 1.15; font-weight: 600; }
 .compact .info-row:nth-child(even) .compact-meta { flex-direction: row-reverse; }
+.compact .info-row:nth-child(even) .label { display: flex; flex-direction: column; align-items: end; }
+.compact .info-row:nth-child(even) dt { width: 100%; }
 .compact .team-grid .stat { align-self: center; --kda-inset: 0px; width: min(18.25vw, 124px); grid-template-columns: minmax(0, 1fr); }
 .compact-items { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; margin-top: 2px; }
 .compact .team-grid .compact-items .game-icon { width: 100%; border-radius: 3px; }
