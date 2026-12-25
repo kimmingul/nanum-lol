@@ -10,7 +10,7 @@
 
 <img src="docs/assets/team-en.png" alt="Compact view: allied Quinn and enemy Lux lead in their roles, while the two supports are even." width="680">
 
-*Compact view in [v0.1.10](https://github.com/kimmingul/nanum-lol/releases/tag/v0.1.10), captured with sample data.*
+*Compact view in [v0.1.11](https://github.com/kimmingul/nanum-lol/releases/tag/v0.1.11), captured with sample data.*
 
 The center arrows point toward the player who’s ahead in each role. After **three minutes**, the app compares item value, levels, kill participation and other stats. A lead must hold for **at least ten seconds** before it appears.
 
@@ -22,7 +22,10 @@ The center arrows point toward the player who’s ahead in each role. After **th
 
 Hover over a marker to see the reasons. In **Settings**, you can turn off arrows, crowns and warnings separately. The comparison excludes rank and current health and does not predict who will win a fight.
 
-### Items and health in Compact mode
+### Levels, items and health in Compact mode
+
+- **Gold numbers below names** show champion levels. In the example, Quinn is level 13 and Ekko is level 10. Hover over a number for its level label.
+- Long names like Mordekaiser automatically shrink to fit the available space, even with the `Me` badge.
 
 - **Below K/D/A**, hover over any of the six item slots or the trinket to see its name, effects and stack count.
 - **Sett’s gray `65%(?)`** is his last observed health, not his current health. Hover to see its age. It clears after 30 seconds or on death and updates when he comes back into view.
